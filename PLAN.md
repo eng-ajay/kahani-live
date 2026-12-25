@@ -30,8 +30,8 @@ A real-time voice app where the user plays a character in an audio drama. AI cha
 [Browser UI]
   mic ──► /api/turn (audio)
            │
-           ├─ Sarvam STT (Saarika) ─► user text
-           ├─ Story Director (Sarvam-M)
+           ├─ Sarvam STT (saaras:v4) ─► user text
+           ├─ Story Director (sarvam-105b, JSON output)
            │     input: story state + user text
            │     output JSON: [{character, emotion, text}], new state, choices
            ├─ Bulbul v4 Pro TTS per line (voice = character map)
@@ -52,22 +52,35 @@ A real-time voice app where the user plays a character in an audio drama. AI cha
 }
 ```
 
-### Proposed stack (team to confirm)
+### Stack (decided)
 
-- **Backend:** Python FastAPI (or Node), Sarvam SDK/REST
-- **Frontend:** React/Next.js or simple Vite app
-- **Config:** `stories/*.yaml` (characters, voices, plot beats, endings)
-- **Secrets:** `.env` with `SARVAM_API_KEY` (never commit)
+- **App:** Next.js 16 (App Router, TypeScript, Tailwind). UI in `src/app`, API routes in `src/app/api/*` call Sarvam server-side so the key never reaches the browser.
+- **Sarvam models** (per docs.sarvam.ai, Dec 2026):
+  - STT: `saaras:v4`
+  - LLM: `sarvam-105b` (try `sarvam-105b-conversations` for faster turns). `sarvam-m` / `sarvam-30b` are deprecated, do not use.
+  - TTS: Bulbul v4 Pro (beta, model id from Discord guide). Fallback: `bulbul:v4-flash`.
+  - Optional: Mayura / Sarvam Translate for multi-language stories (extra leaderboard points).
+- **DB: Supabase, only if needed.** MVP keeps story state in the client and sends it with each turn. Use Supabase for: saved episodes, shareable replay links, Voice Lab results.
+- **Config:** `stories/*.json` (characters, voice ids, plot beats, endings)
+- **Secrets:** `.env.local` (`SARVAM_API_KEY`, Supabase keys). Never commit. Template in `.env.example`.
+- **Deploy:** Vercel (needed for a live demo link).
 
-## 5. Repo structure (planned)
+## 5. Repo structure
 
 ```
 kahani-live/
-├── backend/        # API, Sarvam clients, director
-├── frontend/       # web UI
-├── stories/        # story + character configs
-├── voicelab/       # test harness + results
-├── docs/           # feedback report, demo assets
+├── src/
+│   ├── app/
+│   │   ├── page.tsx          # story player UI
+│   │   ├── lab/page.tsx      # Voice Lab (test harness)
+│   │   └── api/
+│   │       ├── stt/route.ts      # audio → text
+│   │       ├── director/route.ts # text + state → lines JSON
+│   │       └── tts/route.ts      # line → audio
+│   └── lib/                  # sarvam client, director prompt, types
+├── stories/                  # story configs
+├── voicelab/                 # harness scripts + test sentences
+├── docs/                     # feedback report, demo assets
 ├── README.md
 └── PLAN.md
 ```
@@ -76,32 +89,48 @@ kahani-live/
 
 | Lane | Owner | Tasks |
 |------|-------|-------|
-| Voice pipeline | Ajay | STT + TTS clients, streaming, latency |
-| Story engine | TBD | Director prompt, state, branching, story YAML |
-| Frontend | TBD | UI, mic, playback queue, avatars |
-| Voice Lab + demo | TBD | Test harness, feedback report, video, social posts |
+| Voice pipeline | Ajay | `/api/stt`, `/api/tts`, mic recording, audio playback queue, latency |
+| Story engine | TBD | Director prompt, JSON schema, state, branching, story config |
+| Frontend | TBD | Player UI, avatars, transcript, Voice Lab page, Vercel deploy |
+| Voice Lab + demo | TBD | Test sentences, round-trip accuracy, feedback report, video, daily posts |
+
+Shared contract first (Dec 26 morning): agree on types in `src/lib/types.ts` so lanes can work in parallel with mocks.
 
 ## 7. Timeline
 
 | Day | Goal |
 |-----|------|
-| **Dec 25** | Repo, plan, API keys, Discord, read Bulbul v4 Pro guide |
-| **Dec 26** | End-to-end loop: speak → STT → LLM → TTS → play (1 character) |
-| **Dec 27** | Multi-character voices + emotions, story state, first full story |
-| **Dec 28** | UI polish, branching endings, Voice Lab tab |
-| **Dec 29** | Stretch features, feedback report, demo video |
-| **Dec 30** | Final fixes, submit |
+| **Dec 25** | Repo + plan + Next.js scaffold, API keys, join Discord, read Bulbul v4 Pro guide, invite team |
+| **Dec 26** | Types contract. End-to-end loop with 1 character: speak → STT → LLM → TTS → play |
+| **Dec 27** | Multi-character voices + emotions, story state, full first story |
+| **Dec 28** | UI polish, 3 endings, Voice Lab page, deploy to Vercel |
+| **Dec 29** | Stretch (barge-in, SFX), feedback report, record demo video. **Feature freeze tonight** |
+| **Dec 30** | Bug fixes only, submit early (deadline time from Discord) |
 
 ## 8. Hackathon scoring checklist
 
-- [ ] Repo **public**, commit **every day** (scanner tracks streak + Sarvam products)
-- [ ] Use multiple Sarvam products (STT, LLM, TTS, Translate)
-- [ ] Daily posts on X/LinkedIn tagging **@SarvamAI @SarvamForDevs**, log via update form
-- [ ] Submit product feedback (+5 pts): https://tally.so/r/EqK2bo
-- [ ] Final submission via Discord instructions before Dec 30
+Judges = 90% (pick track winners), leaderboard = 10%.
 
-## 9. Open questions
+- [ ] Repo **public**, at least one commit **every day** Dec 25–30 (scanner counts commit days + Sarvam products used in code)
+- [ ] Use multiple Sarvam products in code (STT, LLM, TTS, + Translate)
+- [ ] Daily posts on X/LinkedIn/Instagram tagging **@SarvamAI @SarvamForDevs**, log each via the update form
+- [ ] Send leaderboard updates with the Luma-registered email
+- [ ] Product feedback (+5 pts): https://tally.so/r/EqK2bo
+- [ ] Final submission per Discord instructions, before Dec 30 deadline
 
-- Bulbul v4 Pro API details, voice list, emotion controls (check Discord guide)
-- Streaming support for STT/TTS?
-- Backend language: Python vs Node?
+## 9. Risks
+
+| Risk | Mitigation |
+|------|-----------|
+| Bulbul v4 Pro access delayed or flaky | Build against `bulbul:v4-flash`, swap model id via env var |
+| Slow turns (STT + LLM + TTS) | Short lines, TTS lines in parallel, play first line while rest generate, streaming TTS |
+| LLM breaks JSON | Strict schema in prompt, validate + retry once, fallback line |
+| Story derails | Director gets fixed plot beats + endings, only free-form inside a beat |
+| Scope creep | Freeze features Dec 29 night |
+
+## 10. Open questions
+
+- Bulbul v4 Pro model id, voice list, how emotion/style is controlled (Discord guide)
+- Exact submission deadline time + format (Discord)
+- Story theme + language for the MVP (default: Hinglish Mumbai mystery)
+- Team members + lane owners

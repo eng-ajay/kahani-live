@@ -13,13 +13,23 @@ A radio drama where **you are a character**. You speak, and the AI characters re
 ## How it works
 
 ```
-Mic → Sarvam STT (Saarika) → Story Director LLM (Sarvam-M) → Bulbul v4 Pro TTS (multi-voice, emotional) → Speaker
+Mic → Sarvam STT (saaras:v4) → Story Director LLM (sarvam-105b) → Bulbul v4 Pro TTS (multi-voice, emotional) → Speaker
 ```
 
-1. **Listen**: streaming speech-to-text, code-mixed input, interruptions supported.
+1. **Listen**: push-to-talk speech-to-text with code-mixed (Hinglish) input.
 2. **Direct**: an LLM "director" keeps story state (plot, characters, scene) and returns the next lines as structured JSON: `{character, emotion, text}`.
 3. **Perform**: each character is mapped to a distinct Bulbul v4 Pro voice and style.
 4. **Branch**: the user's choices change the plot.
+
+Stack: Next.js (App Router, TypeScript, Tailwind), Supabase (optional), deployed on Vercel.
+
+## Run locally
+
+```bash
+cp .env.example .env.local   # add SARVAM_API_KEY
+npm install
+npm run dev                  # http://localhost:3000
+```
 
 See [PLAN.md](PLAN.md) for the full plan, tasks and team split.
 
