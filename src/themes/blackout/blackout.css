@@ -501,7 +501,11 @@
   display: flex;
   border-bottom: 1.5px solid rgb(244 230 200 / 0.55);
 }
-.bk-form:focus-within { border-color: var(--amber); }
+.bk-form:focus-within {
+  border-color: var(--amber);
+  box-shadow: 0 2px 0 var(--amber);
+  background: rgb(240 169 74 / 0.08);
+}
 .bk-form input {
   flex: 1;
   min-width: 0;
