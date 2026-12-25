@@ -1,0 +1,339 @@
+{
+  "id": "blackout",
+  "version": 1,
+  "public": {
+    "title": "Blackout",
+    "titleHindi": "ब्लैकआउट",
+    "tagline": "One house. One death. No light until dawn.",
+    "synopsis": "Calcutta, August 1943. The city is dark for the war, and starving. A rich grain trader lies dead in his locked study. Three people are in the house, and each of them is lying. You have until dawn.",
+    "contentNote": "Contains death, grief and the Bengal famine of 1943.",
+    "language": "hi-IN",
+    "player": {
+      "role": "Detective",
+      "goal": "Question the household, catch the lies, and name the killer before dawn."
+    },
+    "clock": { "start": "12:00 AM", "end": "5:00 AM", "maxTurns": 15 },
+    "characters": [
+      {
+        "id": "nirmal",
+        "name": "Dr. Nirmal Sen",
+        "nameHindi": "डॉक्टर निर्मल सेन",
+        "role": "Family doctor, your old friend, narrator",
+        "look": "Mid 30s. Round spectacles, rain on his coat, a black medical bag. Holds the only lantern.",
+        "suspect": false,
+        "voice": { "speaker": "ratan_hi_latenight", "language": "hi-IN" }
+      },
+      {
+        "id": "hemlata",
+        "name": "Hemlata Devi",
+        "nameHindi": "हेमलता देवी",
+        "role": "The widow",
+        "look": "Mid 40s. Straight back, dry eyes, bare wrists. The hem of her saree is dark with water.",
+        "suspect": true,
+        "voice": { "speaker": "roopa_hi_narration", "language": "hi-IN" }
+      },
+      {
+        "id": "prabir",
+        "name": "Prabir Choudhury",
+        "nameHindi": "प्रबीर चौधरी",
+        "role": "The nephew",
+        "look": "Late 20s. Expensive coat, cheap shoes, hair oil, sweating. One hand never leaves his pocket.",
+        "suspect": true,
+        "voice": { "speaker": "kabir_hi_conversational", "language": "hi-IN" }
+      },
+      {
+        "id": "haripada",
+        "name": "Haripada",
+        "nameHindi": "हरिपद",
+        "role": "The old servant",
+        "look": "60s. Thin, stooped, lame in the right leg, walks with a stick. A small knot tied in the corner of his gamchha.",
+        "suspect": true,
+        "voice": { "speaker": "mani_hi_conversational", "language": "hi-IN" }
+      }
+    ],
+    "scenes": [
+      {
+        "id": "study",
+        "name": "The study",
+        "description": "Broken door, heavy desk, an open ledger, a dead man in his chair. The window is papered black.",
+        "ambience": ["rain_on_shutters", "wall_clock"]
+      },
+      {
+        "id": "drawing_room",
+        "name": "The drawing room",
+        "description": "Dust sheets, a silent gramophone, one lantern on the floor. The three suspects wait here.",
+        "ambience": ["rain_distant", "wall_clock"]
+      },
+      {
+        "id": "kitchen_yard",
+        "name": "Haripada's room",
+        "description": "A mat, a tin trunk, a clay stove gone cold. Beyond the back gate, voices ask for rice water.",
+        "ambience": ["rain_on_tin", "street_voices_faint"]
+      },
+      {
+        "id": "veranda",
+        "name": "The veranda at dawn",
+        "description": "The rain stops. Grey light for the first time tonight. A police car is on its way.",
+        "ambience": ["rain_dripping", "crows"]
+      }
+    ],
+    "beats": [
+      { "id": "arrival", "title": "The locked room", "scene": "study" },
+      { "id": "questioning", "title": "Three liars", "scene": "drawing_room" },
+      { "id": "accusation", "title": "Name them", "scene": "drawing_room" },
+      { "id": "choice", "title": "What is justice?", "scene": "kitchen_yard" }
+    ],
+    "openingLines": [
+      {
+        "character": "nirmal",
+        "text": "कलकत्ता, अगस्त 1943। शहर में blackout है। सड़कों पर अँधेरा है... और भूख।",
+        "subtitle": "Calcutta, August 1943. The city is under blackout. There is darkness on the streets... and hunger.",
+        "sfxBefore": "siren_fading"
+      },
+      {
+        "character": "nirmal",
+        "emotion": "whisper",
+        "text": "आ गए आप। अंदर आइए, जल्दी। रघुनाथ चौधरी, अनाज के सबसे बड़े व्यापारी... अपने कमरे में मरे पड़े हैं।",
+        "subtitle": "You're here. Come in, quickly. Raghunath Choudhury, the biggest grain trader in the city... is lying dead in his room.",
+        "sfxBefore": "door_creak"
+      },
+      {
+        "character": "nirmal",
+        "text": "दरवाज़ा बाहर से तोड़ना पड़ा। ताला बंद था, और चाबी उन्हीं की जेब में मिली। बदन पर एक खरोंच तक नहीं।",
+        "subtitle": "We had to break the door down. It was locked, and the key was in his own pocket. There isn't a scratch on him."
+      },
+      {
+        "character": "hemlata",
+        "text": "मैं नौ बजे सो गई थी। मुझे कुछ नहीं पता।",
+        "subtitle": "I was asleep by nine. I know nothing."
+      },
+      {
+        "character": "prabir",
+        "emotion": "angry",
+        "text": "मैं तो cinema में था! ग्यारह बजे लौटा हूँ। मुझसे क्या पूछना है?",
+        "subtitle": "I was at the cinema! I only got back at eleven. What is there to ask me?"
+      },
+      {
+        "character": "haripada",
+        "emotion": "fear",
+        "text": "मालिक ने आज दूध नहीं माँगा, हुज़ूर। मैं... मैं ऊपर गया ही नहीं।",
+        "subtitle": "Master did not ask for his milk tonight, huzoor. I... I never went upstairs."
+      },
+      {
+        "character": "nirmal",
+        "emotion": "whisper",
+        "text": "Police सुबह पाँच बजे आएगी। तब तक यह घर आपका है। कहाँ से शुरू करें? मेज़ देखें, या इनसे बात करें?",
+        "subtitle": "The police come at five. Until then, this house is yours. Where do we begin? The desk, or these three?"
+      }
+    ]
+  },
+  "director": {
+    "culprit": "haripada",
+    "truth": [
+      "Raghunath Choudhury hoarded thousands of sacks of rice in a Kidderpore godown during the famine, waiting for the price to climb.",
+      "Haripada served him for forty years. His daughter and small grandson were starving in their village in Midnapore. He begged for one sack of rice. Raghunath refused.",
+      "A letter came: both had died. Three days later Haripada stirred all of Raghunath's sleeping powder into his nightly milk.",
+      "Raghunath locked himself in every night to do his accounts. He drank the milk alone and died alone. The killer was never in the room when he died, so the locked door means nothing."
+    ],
+    "timeline": [
+      { "time": "8:45 PM", "event": "Hemlata slips out of the back gate to hand out rice in the rain." },
+      { "time": "9:00 PM", "event": "Siren. Lights out. Haripada carries the milk up to the study. Raghunath locks the door behind him." },
+      { "time": "9:10 PM", "event": "Hemlata comes back in, stands dripping under the stairs, and hears Haripada's limp and stick coming down." },
+      { "time": "9:30 PM", "event": "Prabir opens the study with a stolen spare key. He thinks his uncle is asleep. He sees the empty milk glass standing on the ledger, takes cash from the drawer, and locks up again." },
+      { "time": "11:00 PM", "event": "No answer to Hemlata's knocking. Prabir and Haripada break the door. Prabir hides that he has a key. Haripada goes in first, in the dark, and hides the glass in his gamchha." },
+      { "time": "11:30 PM", "event": "Nirmal examines the body and telephones the player." },
+      { "time": "12:00 AM", "event": "The player arrives." }
+    ],
+    "characters": {
+      "nirmal": {
+        "manner": "Warm, dry, tired. Narrates in short images. Speaks to the player as an equal.",
+        "knows": "No wounds. The signs suit too much sleeping medicine, but he cannot prove it tonight. Raghunath took a sleeping powder.",
+        "job": "Describe what the player examines. If the player is stuck or silent, suggest one thing to do. Never name the killer or explain what a clue means.",
+        "nudges": [
+          { "missing": "milk_ring", "text": "मेज़ पर एक बार नज़र डालिए। कुछ अजीब है वहाँ।", "subtitle": "Take a look at the desk. Something is odd there." },
+          { "missing": "wet_saree", "text": "हेमलता देवी कहती हैं कि सो रही थीं। पर उनकी साड़ी देखिए।", "subtitle": "Hemlata Devi says she was asleep. But look at her saree." },
+          { "missing": "limp_steps", "text": "हेमलता देवी जाग रही थीं। तो पूछिए, उन्होंने क्या सुना?", "subtitle": "Hemlata Devi was awake. So ask her, what did she hear?" },
+          { "missing": "spare_key", "text": "प्रबीर का हाथ जेब से बाहर क्यों नहीं आता?", "subtitle": "Why does Prabir's hand never leave his pocket?" },
+          { "missing": "glass_seen", "text": "प्रबीर उस कमरे में गया था। पूछिए, मेज़ पर क्या देखा उसने?", "subtitle": "Prabir was in that room. Ask him what he saw on the desk." },
+          { "missing": "rice_ledger", "text": "वह बही खुली पड़ी है। पढ़कर देखें, उसमें क्या लिखा है?", "subtitle": "That ledger is lying open. Shall we read what it says?" },
+          { "missing": "village_letter", "text": "हरिपद से उसके गाँव के बारे में पूछिए।", "subtitle": "Ask Haripada about his village." }
+        ]
+      },
+      "hemlata": {
+        "manner": "Controlled, exact, formal Hindi. Few words. Grief shows as anger, and not for her husband.",
+        "lie": "She was asleep by nine.",
+        "secret": "She has been selling her jewellery and giving rice to the starving at the back gate. She fought with her husband about the hoarded grain that evening.",
+        "breaksOn": "wet_saree",
+        "afterBreak": "Speaks plainly. Says what she heard under the stairs if asked, without realising whom it points to."
+      },
+      "prabir": {
+        "manner": "Loud, slangy, interrupts. Bluster first, panic second. Shouts when cornered.",
+        "lie": "He was at the cinema until eleven.",
+        "secret": "He owes money at the race course. He stole the spare study key and went in at 9:30 to take cash.",
+        "breaksOn": "spare_key",
+        "afterBreak": "Terrified of hanging. Tells everything he saw, because it is the only thing that can save him."
+      },
+      "haripada": {
+        "manner": "Soft, broken sentences, long pauses. Says 'हुज़ूर' and 'मालिक'. Never raises his voice.",
+        "lie": "The master did not ask for milk, and he never went upstairs.",
+        "secret": "He is the killer. His daughter and grandson starved. The knot in his gamchha holds one handful of rice he was too late to send.",
+        "breaksOn": "accusation",
+        "afterBreak": "Before a proven accusation he may admit his grief, never the killing. After it he confesses quietly and does not ask for mercy."
+      }
+    },
+    "clues": [
+      {
+        "id": "milk_ring",
+        "name": "The milk ring",
+        "source": "study",
+        "requires": [],
+        "trigger": "Player examines the desk, the study or the body's surroundings.",
+        "fact": "A wet ring of milk on the open ledger, but no glass anywhere in the room.",
+        "line": { "character": "nirmal", "emotion": "confused", "text": "बही पर दूध का गोल निशान है। अभी तक गीला। पर गिलास... गिलास कहाँ है?", "subtitle": "There's a ring of milk on the ledger. Still wet. But the glass... where is the glass?" }
+      },
+      {
+        "id": "rice_ledger",
+        "name": "The rice ledger",
+        "source": "study",
+        "requires": ["milk_ring"],
+        "trigger": "Player reads the ledger, or asks what business or enemies the dead man had.",
+        "fact": "Thousands of sacks of rice locked in a Kidderpore godown, with the note: do not sell yet, let the price climb.",
+        "line": { "character": "nirmal", "emotion": "sad", "text": "खिदिरपुर का गोदाम। हज़ारों बोरी चावल। और नीचे लिखा है... अभी मत बेचो, भाव और चढ़ने दो।", "subtitle": "The Kidderpore godown. Thousands of sacks of rice. And written below... do not sell yet, let the price climb." }
+      },
+      {
+        "id": "wet_saree",
+        "name": "The wet saree",
+        "source": "hemlata",
+        "requires": [],
+        "trigger": "Player challenges Hemlata about being asleep, her wet saree, or where she was at nine.",
+        "fact": "Hemlata was not asleep. She was at the back gate giving rice to the starving.",
+        "line": { "character": "hemlata", "emotion": "angry", "text": "हाँ, मैं बाहर थी! पिछले दरवाज़े पर। लोग माँड़ माँग रहे थे, और इस घर में चावल सड़ रहा है!", "subtitle": "Yes, I was outside! At the back gate. People were begging for rice water, and in this house rice is rotting!" }
+      },
+      {
+        "id": "limp_steps",
+        "name": "Steps on the stairs",
+        "source": "hemlata",
+        "requires": ["wet_saree"],
+        "trigger": "Player asks Hemlata what she saw or heard when she came back in.",
+        "fact": "Just after nine she heard a slow, uneven step and a stick coming down from the study.",
+        "line": { "character": "hemlata", "emotion": "whisper", "text": "अँधेरा था। सीढ़ियों पर किसी के उतरने की आवाज़ आई। एक क़दम... फिर लाठी। ठक। एक क़दम... ठक।", "subtitle": "It was dark. I heard someone coming down the stairs. One step... then a stick. Thak. One step... thak.", "sfxAfter": "limp_and_stick" }
+      },
+      {
+        "id": "spare_key",
+        "name": "The spare key",
+        "source": "prabir",
+        "requires": [],
+        "trigger": "Player challenges Prabir about his pocket, a key, money, or his cinema story.",
+        "fact": "Prabir has a spare key to the study and went in at 9:30 to steal cash.",
+        "line": { "character": "prabir", "emotion": "fear", "text": "ठीक है, ठीक है! चाबी है मेरे पास। साढ़े नौ बजे गया था, पैसे लेने। पर मैंने उन्हें छुआ तक नहीं!", "subtitle": "All right, all right! I have a key. I went in at half past nine, for money. But I never even touched him!", "sfxBefore": "key_drop" }
+      },
+      {
+        "id": "glass_seen",
+        "name": "The missing glass",
+        "source": "prabir",
+        "requires": ["spare_key"],
+        "trigger": "Player asks Prabir what he saw in the study, about the glass, or who entered first when the door broke.",
+        "fact": "At 9:30 the milk glass was on the desk. When the door was broken at eleven, Haripada went in first. Then the glass was gone.",
+        "line": { "character": "prabir", "emotion": "confused", "text": "गिलास? हाँ, था। बही के ऊपर, ख़ाली। फिर ग्यारह बजे दरवाज़ा टूटा, सबसे पहले हरिपद अंदर गया... और उसके बाद गिलास नहीं था।", "subtitle": "The glass? Yes, it was there. On the ledger, empty. Then at eleven the door broke, Haripada went in first... and after that there was no glass." }
+      },
+      {
+        "id": "village_letter",
+        "name": "The letter from Midnapore",
+        "source": "haripada",
+        "requires": ["rice_ledger"],
+        "trigger": "Player asks Haripada about his family, his village, the rice, or the knot in his gamchha.",
+        "fact": "Haripada's daughter and grandson starved to death. He had begged his master for one sack of rice.",
+        "line": { "character": "haripada", "emotion": "sad", "text": "[SIGH] मेदिनीपुर से चिट्ठी आई थी, हुज़ूर। बेटी चली गई। नाती भी। चार साल का था। मैंने मालिक से एक बोरी माँगी थी... बस एक।", "subtitle": "A letter came from Midnapore, huzoor. My daughter is gone. My grandson too. He was four. I had asked master for one sack... only one." }
+      }
+    ],
+    "proof": { "suspect": "haripada", "allOf": ["limp_steps", "glass_seen"] },
+    "beatRules": {
+      "arrival": { "next": "questioning", "when": "Any clue is found, or the player speaks to a suspect, or 2 turns have passed." },
+      "questioning": { "next": "accusation", "when": "The player clearly accuses someone, or maxTurns is reached. At maxTurns, Nirmal says dawn has come and asks for a name." },
+      "accusation": {
+        "when": "The player names one suspect. If the name is unclear, Nirmal asks once more.",
+        "outcomes": [
+          { "accused": "haripada", "hasProof": true, "goto": "choice" },
+          { "accused": "haripada", "hasProof": false, "ending": "half_truth" },
+          { "accused": "hemlata", "ending": "wrong_name" },
+          { "accused": "prabir", "ending": "wrong_name" }
+        ]
+      },
+      "choice": {
+        "when": "The player decides whether to hand Haripada to the police. If the answer is unclear, Nirmal asks once more.",
+        "outcomes": [
+          { "choice": "hand_over", "ending": "the_law" },
+          { "choice": "stay_silent", "ending": "the_silence" }
+        ]
+      }
+    },
+    "confessionLines": [
+      { "character": "haripada", "text": "चालीस साल उनका दूध मैंने ही गरम किया, हुज़ूर। आज भी किया। बस... आज नींद की सारी पुड़िया मिला दी।", "subtitle": "For forty years I warmed his milk, huzoor. Tonight too. Only... tonight I stirred in all of his sleeping powder." },
+      { "character": "haripada", "emotion": "sad", "text": "यह देखिए। मुट्ठी भर चावल। नाती के लिए बाँधकर रखा था। भेज नहीं पाया। [CRY]", "subtitle": "Look. A handful of rice. I had tied it up for my grandson. I could not send it in time.", "sfxAfter": "rice_grains_falling" },
+      { "character": "haripada", "text": "सोचा था मन हल्का होगा। नहीं हुआ। न चावल लौटा, न बच्चा।", "subtitle": "I thought my heart would feel lighter. It did not. The rice did not come back. Nor did the child." },
+      { "character": "nirmal", "emotion": "whisper", "text": "Police की गाड़ी आ रही है। मौत की वजह मुझे लिखनी है, पर फ़ैसला आपका है। सच बता दें... या चुप रहें?", "subtitle": "The police car is coming. I must write the cause of death, but the decision is yours. Do we tell the truth... or stay silent?", "sfxBefore": "car_approaching" }
+    ],
+    "endings": [
+      {
+        "id": "the_law",
+        "title": "The Law",
+        "titleHindi": "क़ानून",
+        "summary": "You hand Haripada over. He goes without protest. Hemlata opens the godown.",
+        "lines": [
+          { "character": "haripada", "text": "ठीक किया आपने, हुज़ूर। अब मुझे नींद आ जाएगी।", "subtitle": "You did right, huzoor. Now I will be able to sleep." },
+          { "character": "hemlata", "text": "गोदाम की चाबी मेरे पास है। आज सुबह वह ताला खुलेगा।", "subtitle": "I have the key to the godown. This morning, that lock opens." },
+          { "character": "nirmal", "emotion": "sad", "text": "एक मौत का हिसाब हो गया। बाहर सड़क पर जो मर रहे हैं... उनका मुक़दमा कौन लड़ेगा?", "subtitle": "One death has been accounted for. The ones dying out on the street... who will fight their case?" }
+        ]
+      },
+      {
+        "id": "the_silence",
+        "title": "The Silence",
+        "titleHindi": "ख़ामोशी",
+        "summary": "You say nothing. The certificate says heart failure. All of you must live with it.",
+        "lines": [
+          { "character": "nirmal", "emotion": "whisper", "text": "लिख दिया। दिल का दौरा। मेरे हाथ से लिखा पहला झूठ।", "subtitle": "It is written. Heart failure. The first lie my hand has ever written." },
+          { "character": "haripada", "emotion": "sad", "text": "आपने मुझे छोड़ दिया, हुज़ूर। पर मैं ख़ुद को कैसे छोड़ूँ?", "subtitle": "You have let me go, huzoor. But how do I let myself go?" },
+          { "character": "nirmal", "text": "सुबह गोदाम खुल गया। लोगों को चावल मिला। पर उस रात का सच... आज भी अँधेरे में है।", "subtitle": "In the morning the godown was opened. People got their rice. But the truth of that night... is still in the dark." }
+        ]
+      },
+      {
+        "id": "half_truth",
+        "title": "Half a Truth",
+        "titleHindi": "आधा सच",
+        "summary": "You name the right person but cannot prove it.",
+        "lines": [
+          { "character": "haripada", "emotion": "whisper", "text": "आप कहते हैं तो सच ही होगा, हुज़ूर। पर सबूत?", "subtitle": "If you say so, huzoor, it must be true. But the proof?" },
+          { "character": "nirmal", "emotion": "sad", "text": "Police ने एक घंटे में case बंद कर दिया। हरिपद उसी शाम चला गया। कोई नहीं जानता, कहाँ।", "subtitle": "The police closed the case within an hour. Haripada left that same evening. No one knows where." },
+          { "character": "nirmal", "emotion": "whisper", "text": "जाते हुए मेज़ पर एक गिलास छोड़ गया। धुला हुआ।", "subtitle": "On his way out he left a glass on the desk. Washed clean.", "sfxAfter": "glass_set_down" }
+        ]
+      },
+      {
+        "id": "wrong_name",
+        "title": "The Wrong Name",
+        "titleHindi": "ग़लत नाम",
+        "summary": "An innocent person is taken away. The killer watches from the stairs.",
+        "variants": {
+          "hemlata": { "character": "hemlata", "text": "मैंने भूखों को चावल दिया, और आपने मुझे हथकड़ी दी।", "subtitle": "I gave rice to the hungry, and you gave me handcuffs." },
+          "prabir": { "character": "prabir", "emotion": "shout", "text": "मैं चोर हूँ, क़ातिल नहीं! कोई सुनता क्यों नहीं?", "subtitle": "I'm a thief, not a murderer! Why won't anyone listen?" }
+        },
+        "lines": [
+          { "character": "nirmal", "emotion": "sad", "text": "गाड़ी चली गई। घर फिर ख़ामोश है। पर सीढ़ियों पर... सुनिए।", "subtitle": "The car has gone. The house is quiet again. But on the stairs... listen.", "sfxAfter": "limp_and_stick" },
+          { "character": "haripada", "emotion": "whisper", "text": "दूध गरम कर दूँ, हुज़ूर?", "subtitle": "Shall I warm some milk for you, huzoor?" }
+        ]
+      }
+    ],
+    "rules": [
+      "Facts in this file never change. Improvise wording, never evidence.",
+      "Reveal a clue only when its trigger is met and every clue in requires is already found. Reveal at most one clue per turn, and keep its line close to the written one.",
+      "Return 1 to 3 lines per turn, each under 200 characters.",
+      "Write Hindi in Devanagari and English words in Latin script. Romanised Hindi sounds bad in Bulbul. Add an English subtitle to every line.",
+      "Use simple, slightly old-fashioned Hindi. No modern slang and no modern objects.",
+      "emotion is one of: happy, sad, angry, fear, confused, whisper, shout. Omit it for a neutral line.",
+      "Allowed sound tags in text: [LAUGH] [CRY] [SIGH] [COUGH]. At most one per line.",
+      "Address the player as आप, and avoid verb forms that assume the player's gender.",
+      "Haripada never confesses before a proven accusation. Nirmal never hints that Haripada did it.",
+      "If the player goes off topic, a character answers briefly in the world of 1943 and turns back to the case.",
+      "The famine is real history. Never joke about it, and never describe bodies or suffering in graphic detail."
+    ]
+  }
+}
