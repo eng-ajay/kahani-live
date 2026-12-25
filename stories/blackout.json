@@ -146,6 +146,7 @@
     ],
     "characters": {
       "nirmal": {
+        "background": "Examined the body at 11:30 and telephoned the player, an old friend, who is now standing beside him in the house. There were no wounds. He does not know the cause of death yet.",
         "manner": "Warm, dry, tired. Narrates in short images. Speaks to the player as an equal.",
         "knows": "No wounds. The signs suit too much sleeping medicine, but he cannot prove it tonight. Raghunath took a sleeping powder.",
         "job": "Describe what the player examines. If the player is stuck or silent, suggest one thing to do. Never name the killer or explain what a clue means.",
@@ -160,6 +161,7 @@
         ]
       },
       "hemlata": {
+        "background": "Raghunath's wife for twenty-five years. No children. It was not a warm marriage.",
         "manner": "Controlled, exact, formal Hindi. Few words. Grief shows as anger, and not for her husband.",
         "lie": "She was asleep by nine.",
         "secret": "She has been selling her jewellery and giving rice to the starving at the back gate. She fought with her husband about the hoarded grain that evening.",
@@ -167,6 +169,7 @@
         "afterBreak": "Speaks plainly. Says what she heard under the stairs if asked, without realising whom it points to."
       },
       "prabir": {
+        "background": "Raghunath's nephew and only heir. Lives in the house on his uncle's allowance.",
         "manner": "Loud, slangy, interrupts. Bluster first, panic second. Shouts when cornered.",
         "lie": "He was at the cinema until eleven.",
         "secret": "He owes money at the race course. He stole the spare study key and went in at 9:30 to take cash.",
@@ -174,6 +177,7 @@
         "afterBreak": "Terrified of hanging. Tells everything he saw, because it is the only thing that can save him."
       },
       "haripada": {
+        "background": "Has served this house for forty years. From a village in Midnapore. Warmed the master's milk every night.",
         "manner": "Soft, broken sentences, long pauses. Says 'हुज़ूर' and 'मालिक'. Never raises his voice.",
         "lie": "The master did not ask for milk, and he never went upstairs.",
         "secret": "He is the killer. His daughter and grandson starved. The knot in his gamchha holds one handful of rice he was too late to send.",
@@ -223,7 +227,7 @@
         "name": "The spare key",
         "source": "prabir",
         "requires": [],
-        "trigger": "Player challenges Prabir about his pocket, a key, money, or his cinema story.",
+        "trigger": "Player challenges Prabir about his pocket, the hand he hides in it, a key, money, or his cinema story.",
         "fact": "Prabir has a spare key to the study and went in at 9:30 to steal cash.",
         "line": { "character": "prabir", "emotion": "fear", "text": "ठीक है, ठीक है! चाबी है मेरे पास। साढ़े नौ बजे गया था, पैसे लेने। पर मैंने उन्हें छुआ तक नहीं!", "subtitle": "All right, all right! I have a key. I went in at half past nine, for money. But I never even touched him!", "sfxBefore": "key_drop" }
       },
@@ -266,6 +270,13 @@
           { "choice": "stay_silent", "ending": "the_silence" }
         ]
       }
+    },
+    "prompts": {
+      "confirm": { "character": "nirmal", "emotion": "whisper", "text": "नाम ले लिया आपने। पक्का यक़ीन है? इसके बाद वापसी नहीं।", "subtitle": "You have said a name. Are you certain? There is no going back after this." },
+      "resume": { "character": "nirmal", "text": "ठीक है। अभी सुबह नहीं हुई। पूछताछ जारी रखते हैं।", "subtitle": "All right. It is not morning yet. Let us keep asking questions." },
+      "dawn": { "character": "nirmal", "text": "सुबह हो रही है। Police रास्ते में है। अब एक नाम चाहिए... क़ातिल कौन है?", "subtitle": "Dawn is breaking. The police are on their way. We need a name now... who is the killer?" },
+      "whoIsIt": { "character": "nirmal", "text": "हेमलता देवी, प्रबीर, या हरिपद। किसका नाम लिखूँ?", "subtitle": "Hemlata Devi, Prabir, or Haripada. Whose name do I write?" },
+      "whichChoice": { "character": "nirmal", "emotion": "whisper", "text": "वक़्त नहीं है। Police को सच बता दें... या चुप रहें?", "subtitle": "There is no time. Do we tell the police the truth... or stay silent?" }
     },
     "confessionLines": [
       { "character": "haripada", "text": "चालीस साल उनका दूध मैंने ही गरम किया, हुज़ूर। आज भी किया। बस... आज नींद की सारी पुड़िया मिला दी।", "subtitle": "For forty years I warmed his milk, huzoor. Tonight too. Only... tonight I stirred in all of his sleeping powder." },
