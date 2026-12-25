@@ -27,7 +27,7 @@ export const WIDE: Layout = {
   lantern: 800,
   floor: 612,
   scale: 1,
-  slots: { hemlata: 262, haripada: 508, prabir: 892, nirmal: 1138 },
+  slots: { hemlata: 338, haripada: 522, prabir: 892, nirmal: 1138 },
 };
 
 export const COMPACT: Layout = {
@@ -36,7 +36,7 @@ export const COMPACT: Layout = {
   lantern: 380,
   floor: 500,
   scale: 0.72,
-  slots: { hemlata: 36, haripada: 176, prabir: 440, nirmal: 580 },
+  slots: { hemlata: 92, haripada: 196, prabir: 440, nirmal: 580 },
 };
 
 export type SceneProps = {
@@ -113,13 +113,13 @@ export function Scene({ layout, scene, present, speaker, rice }: SceneProps) {
           <stop offset="1" stopColor="#e6d3b0" />
         </linearGradient>
         {/* Light on a body, in the figure's own 200-wide box. Figures face left, so the left is lit. */}
-        <linearGradient id="bk-lit" gradientUnits="userSpaceOnUse" x1="40" y1="0" x2="134" y2="0">
+        <linearGradient id="bk-lit" gradientUnits="userSpaceOnUse" x1="24" y1="0" x2="150" y2="0">
           <stop offset="0" className="bk-lit-0" />
           <stop offset=".22" className="bk-lit-1" />
           <stop offset=".6" className="bk-lit-2" />
           <stop offset="1" className="bk-lit-3" />
         </linearGradient>
-        <linearGradient id="bk-dim" gradientUnits="userSpaceOnUse" x1="46" y1="0" x2="140" y2="0">
+        <linearGradient id="bk-dim" gradientUnits="userSpaceOnUse" x1="30" y1="0" x2="150" y2="0">
           <stop offset="0" className="bk-dim-0" />
           <stop offset=".22" className="bk-dim-1" />
           <stop offset=".62" className="bk-dim-2" />
@@ -190,6 +190,10 @@ export function Scene({ layout, scene, present, speaker, rice }: SceneProps) {
               <g className="bk-lit" fill="url(#bk-lit)" stroke="url(#bk-lit)">
                 <Figure id={id} />
               </g>
+              {/* the lantern catches the doctor's round spectacles */}
+              {id === "nirmal" && !outdoors && (
+                <circle className="bk-glint" cx="97" cy="109" r="4.2" fill="#ffd58a" fillOpacity=".35" stroke="#ffd58a" strokeWidth="1.2" />
+              )}
             </g>
           </g>
         </g>

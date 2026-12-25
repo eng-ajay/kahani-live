@@ -18,7 +18,7 @@ export function BlackoutCover() {
           <stop offset=".5" stopColor="#f09a3a" stopOpacity=".24" />
           <stop offset="1" stopColor="#e08a30" stopOpacity="0" />
         </radialGradient>
-        <linearGradient id="bkc-lit" gradientUnits="userSpaceOnUse" x1="40" y1="0" x2="134" y2="0">
+        <linearGradient id="bkc-lit" gradientUnits="userSpaceOnUse" x1="24" y1="0" x2="150" y2="0">
           <stop offset="0" stopColor="#ffc878" />
           <stop offset=".22" stopColor="#c9772c" />
           <stop offset=".6" stopColor="#4a250e" />

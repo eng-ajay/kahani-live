@@ -134,6 +134,7 @@
   opacity: calc(0.72 + var(--v) * 0.28);
   mix-blend-mode: screen;
 }
+.bk-glint { opacity: calc(0.45 + var(--f) * 0.3); }
 .bk-pool { opacity: calc(0.7 + var(--f) * 0.12 + var(--v) * 0.18); }
 .bk-flame {
   transform-box: fill-box;
