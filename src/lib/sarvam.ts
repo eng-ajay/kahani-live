@@ -30,6 +30,11 @@ export const LANGUAGES = [
 ] as const;
 export type Language = (typeof LANGUAGES)[number];
 
+const TAGS = new RegExp(
+  `(\\[(LAUGH|CRY|SIGH|COUGH)\\]|</?(${EMOTIONS.join("|")})>)`,
+  "g",
+);
+
 export type TtsLine = {
   /** May contain sound tags: [LAUGH] [CRY] [SIGH] [COUGH]. */
   text: string;
@@ -42,7 +47,7 @@ export type TtsLine = {
 /** Text as sent to Bulbul. Only v4 Pro understands tags, so other models get none. */
 function toScript(line: TtsLine, model: string): string {
   if (model !== "bulbul:v4-pro") {
-    return line.text.replace(/\[(LAUGH|CRY|SIGH|COUGH)\]\s*/g, "").trim();
+    return line.text.replace(TAGS, "").replace(/ {2,}/g, " ").trim();
   }
   return line.emotion ? `<${line.emotion}>${line.text}` : line.text;
 }
