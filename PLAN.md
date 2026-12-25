@@ -89,10 +89,9 @@ kahani-live/
 
 | Lane | Owner | Tasks |
 |------|-------|-------|
-| Voice pipeline | Ajay | `/api/stt`, `/api/tts`, mic recording, audio playback queue, latency |
-| Story engine | TBD | Director prompt, JSON schema, state, branching, story config |
-| Frontend | TBD | Player UI, avatars, transcript, Voice Lab page, Vercel deploy |
-| Voice Lab + demo | TBD | Test sentences, round-trip accuracy, feedback report, video, daily posts |
+| Voice + Lab | Ajay Patel | `/api/stt`, `/api/tts`, mic recording, audio playback queue, latency, Voice Lab page, feedback report |
+| Story + UI | Krishna Purwar | Director prompt, JSON schema, state, branching, story config, player UI, avatars, transcript |
+| Shared | Both | Vercel deploy, demo video, daily social posts (each posts from own account) |
 
 Shared contract first (Dec 26 morning): agree on types in `src/lib/types.ts` so lanes can work in parallel with mocks.
 
@@ -133,4 +132,3 @@ Judges = 90% (pick track winners), leaderboard = 10%.
 - Bulbul v4 Pro model id, voice list, how emotion/style is controlled (Discord guide)
 - Exact submission deadline time + format (Discord)
 - Story theme + language for the MVP (default: Hinglish Mumbai mystery)
-- Team members + lane owners
