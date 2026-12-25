@@ -37,8 +37,8 @@ See [PLAN.md](PLAN.md) for the full plan, tasks and team split.
 
 | Name | Role |
 |------|------|
-| Ajay Patel | Lead, voice pipeline (STT/TTS, audio), Voice Lab |
-| Krishna Purwar | Story engine (LLM director), frontend UI |
+| Ajay Patel ([@eng-ajay](https://github.com/eng-ajay)) | Lead, voice pipeline (STT/TTS, audio), Voice Lab |
+| Krishna Purwar ([@workwithpurwarkrishna](https://github.com/workwithpurwarkrishna)) | Story engine (LLM director), frontend UI |
 
 ## License
 
