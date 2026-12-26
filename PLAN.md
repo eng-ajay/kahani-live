@@ -87,11 +87,15 @@ kahani-live/
 
 ## 6. Team split
 
-| Lane | Owner | Tasks |
+| Lane | Owner | Cards |
 |------|-------|-------|
-| Voice + Lab | Ajay Patel | `/api/stt`, `/api/tts`, mic recording, audio playback queue, latency, Voice Lab page, feedback report |
-| Story + UI | Krishna Purwar | Director prompt, JSON schema, state, branching, story config, player UI, avatars, transcript |
-| Shared | Both | Vercel deploy, demo video, daily social posts (each posts from own account) |
+| Voice + Voice Lab | Ajay | #3, #16, #17, #18, #21, checkpoints (#30) |
+| Story engine | Jeeva | #10, #12, #20, stretch #26 |
+| Voices + UI | Krishna | #11, #13, #14, #15 |
+| Ship + demo | Ossai | #19 deploy, #22 video, #24 social |
+| Shared | All | #23 final README + submission, daily posts |
+
+Note: PR #29 replaced separate `/api/stt` + `/api/director` with one `/api/turn` route, story lives in `src/lib/story.ts`, game is at `/play`.
 
 Shared contract first (Dec 26 morning): agree on types in `src/lib/types.ts` so lanes can work in parallel with mocks.
 

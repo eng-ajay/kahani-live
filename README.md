@@ -53,8 +53,10 @@ See [PLAN.md](PLAN.md) for the full plan, tasks and team split.
 
 | Name | Role |
 |------|------|
-| Ajay Patel ([@eng-ajay](https://github.com/eng-ajay)) | Lead, voice pipeline (STT/TTS, audio), Voice Lab |
-| Krishna Purwar ([@workwithpurwarkrishna](https://github.com/workwithpurwarkrishna)) | Story engine (LLM director), frontend UI |
+| Ajay Patel ([@eng-ajay](https://github.com/eng-ajay)) | Lead, voice pipeline, Voice Lab, feedback report, checkpoints |
+| Jeevarathinam V ([@Jeevav62](https://github.com/Jeevav62)) | Game loop, story director (LLM), latency + robustness |
+| Krishna Purwar ([@workwithpurwarkrishna](https://github.com/workwithpurwarkrishna)) | Voices + emotions, frontend UI and polish |
+| Ossai | Deploy, demo video, social + leaderboard |
 
 ## License
 
