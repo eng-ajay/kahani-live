@@ -1,8 +1,10 @@
 /**
  * Where the player sends each turn.
- * The real director is not built yet. When it is, change this one line to "/api/director".
+ * "/api/director" is the real story director (Sarvam LLM).
+ * "/api/mock-turn" is a keyword-matching stand-in with the same contract:
+ * switch to it if the director is slow or rate-limited.
  */
-export const TURN_ENDPOINT = "/api/mock-turn";
+export const TURN_ENDPOINT = "/api/director";
 
 export const TTS_ENDPOINT = "/api/tts";
 
