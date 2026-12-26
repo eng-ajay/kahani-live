@@ -61,8 +61,9 @@ Proof means two clues: `limp_steps` and `glass_seen`.
 5. "प्रबीर, जेब में क्या है?" finds the spare key
 6. "मेज़ पर गिलास था?" finds the missing glass
 7. "हरिपद, गाँव में कौन है?" finds the letter
-8. "क़ातिल हरिपद है।" leads to the confession
-9. "सच बता दीजिए।" or "चुप रहते हैं।" leads to the ending
+8. "क़ातिल हरिपद है।" makes Nirmal ask if you are sure (beat becomes `accusation`)
+9. "हाँ, पक्का।" leads to the confession (beat becomes `choice`)
+10. "सच बता दीजिए।" or "चुप रहते हैं।" leads to the ending
 
 ## Sound effects used
 
