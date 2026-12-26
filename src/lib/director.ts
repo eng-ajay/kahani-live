@@ -4,11 +4,13 @@ import {
   CLUES,
   CLUE_TEXT,
   MAX_QUESTIONS,
+  SUSPECTS,
   type Character,
   type Clue,
   type Ending,
   type HistoryLine,
   type Line,
+  type Suspect,
 } from "@/lib/story";
 
 const STORY_EMOTIONS = [
@@ -38,32 +40,38 @@ const LANGUAGE: Record<Language, { name: string; cast: string }> = {
 
 const CLUE_RULES: Record<Clue, string> = {
   torn_ticket:
-    "chotu picked up half of a torn first class ticket where the bag was. Earned when the player asks chotu what he saw or found.",
+    "chotu found half of a torn first class ticket where the bag was, and saw the other half in meera's pocket. Earned when the player asks chotu what he saw or found, or asks anyone about a ticket.",
   red_thread:
-    "a red thread is stuck on rao's sleeve, and chotu or meera points at it. Earned when the player asks about rao, his clothes or his sleeve.",
+    "a red thread from the bag is stuck on meera's dupatta, and rao or chotu points at it. Earned when the player asks about meera's clothes, dupatta or hands, or asks rao or chotu what they think of meera or notice about her.",
   wrong_time:
-    "rao says he boarded at Andheri, and meera answers that she saw him at Dadar, much earlier. Both must speak. Earned when the player asks where or when rao boarded.",
+    "meera says she boarded at Andheri, and chotu answers that he sold her chai at Dadar, much earlier. Both must speak. Earned when the player asks where or when meera boarded, or where she was before.",
 };
 
 const ENDING_SCENES: Record<Ending, string> = {
   solved:
-    "The player accuses rao and has proof. Someone names the proof the player found, and nothing else as proof. In lines, rao angrily denies it to the end. Then he breaks down, and in confession he admits in plain words that he took the red bag.",
+    "The player accuses meera and has proof. Rao puts the proof the player found to her, and nothing else as proof. In lines, meera denies it to the end. Then she breaks down, and in confession she admits in plain words that she took the red bag.",
   no_proof:
-    "The player accuses rao without enough proof. Rao laughs it off and walks away free. Chotu says quietly that proof was needed.",
+    "The player accuses meera without enough proof. Meera denies it. Rao says he cannot arrest anyone without proof, and she walks away free.",
   wrong_person:
-    "The player accuses an innocent person, who is hurt. Rao is pleased and closes the case. The real thief stays free, and nobody says who it is.",
+    "The player accuses chotu, who is innocent and hurt. Rao takes him away and closes the case. The real thief stays free, and nobody says who it is.",
   last_stop:
-    "The train reaches Virar, the last stop. Everyone gets off and the bag is never found. Meera is heartbroken. Nobody says who took it.",
+    "The train reaches Virar, the last stop. Everyone gets off and the bag is never found. Rao is angry that the case stays open. Nobody says who took it.",
 };
 
+/**
+ * Leaves out who took the bag. A director who knows it hears an accusation in
+ * every question to Meera, and lets the secret slip.
+ */
 function basePrompt(language: Language): string {
   const { name, cast } = LANGUAGE[language];
-  return `You direct a live audio drama on the last Mumbai local train at night. The player is a detective. You write what the characters say back, never the player's words.
+  return `You direct a live audio drama on the last Mumbai local train at night. The player is a detective, and the characters call them detective, never player. You write what the characters say back, never the player's words.
 
 Characters
-- rao: Inspector Rao, gruff policeman in a hurry to close the case. He secretly took the bag. Unless the scene says he confesses, he denies it, and he never says, whispers or hints that he took it.
-- meera: Meera, a nervous passenger. Her red bag is missing.
-- chotu: Chotu, a cheeky young chai seller who notices everything.
+- rao: Inspector Rao, a gruff railway policeman who leads the case with the player. He asks meera and chotu hard questions. He is not a suspect, and he does not know who the thief is.
+- meera: Meera, a nervous passenger. She says she did not take the bag, unless the scene says she confesses.
+- chotu: Chotu, a cheeky young chai seller who notices everything. He is innocent.
+- The red bag belongs to an old passenger in the next seat, who never speaks.
+- Nobody on the train knows who took it.
 
 How to write lines
 - Characters talk out loud to the people around them. They never speak their thoughts.
@@ -127,8 +135,8 @@ async function playScene(
   signal?: AbortSignal,
   confession = false,
 ): Promise<Line[]> {
-  // Asked for in the prompt alone, Rao confesses only half the time.
-  const extra = confession ? { confession: lineSchema(["rao"]) } : {};
+  // Asked for in the prompt alone, the thief confesses only half the time.
+  const extra = confession ? { confession: lineSchema(["meera"]) } : {};
   const reply = await chatJson<{ lines: Line[]; confession?: Line }>(
     basePrompt(language),
     `${transcript(history)}Write this scene now: ${scene}`,
@@ -146,7 +154,7 @@ async function playScene(
 
 export function playOpening(language: Language, signal?: AbortSignal) {
   return playScene(
-    "The train has just left Andheri. Meera finds that her red bag is gone and panics. Rao says it is a small matter. Chotu whispers to the detective that he saw something, but does not say what or who. Nobody accuses or suspects anyone. Do not reveal any clue.",
+    "The train has just left Andheri. An old passenger's red bag has vanished. Rao announces it, says nobody gets off, and asks the detective to help him question people. Meera says nervously that she knows nothing. Chotu whispers to the detective that he saw something, but does not say what or who. Nobody accuses or suspects anyone. Do not reveal any clue.",
     language,
     [],
     signal,
@@ -165,9 +173,9 @@ export function playEnding(
   return playScene(scene, language, history, signal, ending === "solved");
 }
 
-/** Two clues are enough proof to arrest Rao. */
-export function endingFor(suspect: Character, clues: Clue[]): Ending {
-  if (suspect !== "rao") return "wrong_person";
+/** Two clues are enough proof to arrest Meera. */
+export function endingFor(suspect: Suspect, clues: Clue[]): Ending {
+  if (suspect !== "meera") return "wrong_person";
   return clues.length >= 2 ? "solved" : "no_proof";
 }
 
@@ -182,7 +190,7 @@ export async function answer(
   history: HistoryLine[],
   missing: Clue[],
   signal?: AbortSignal,
-): Promise<{ lines: Line[]; clues: Clue[]; accuses: Character | null }> {
+): Promise<{ lines: Line[]; clues: Clue[]; accuses: Suspect | null }> {
   const clueRules = missing.map((clue) => `- ${clue}: ${CLUE_RULES[clue]}`);
   const system = `${basePrompt(language)}
 
@@ -191,14 +199,16 @@ ${clueRules.join("\n") || "- none left"}
 
 Fill the fields in this order
 1. talking_to: who the player speaks to.
-2. asks_about: the topic in a few English words.
-3. accuses: the character the player clearly names as the thief, even when speaking to someone else. A question like "did you take it?" is not an accusation. Use nobody.
-4. clue: the one clue this question earns, or none. A greeting, a name alone or a yes or no earns none.
-5. lines: the person asked answers first. If clue is not none, the lines must say that clue out loud. If clue is none, do not mention any clue.
-6. clues_told: every clue from the list above that your lines tell the player.`;
+2. in_english: what the player says now, translated word for word.
+3. kind: accusation only when the player states that someone is the thief or took the bag. "Tell the truth", "where is the bag?" and "did you take it?" are questions. A greeting, a name alone or a yes or no is small_talk.
+4. accuses: for an accusation, the person the player names, even when speaking to someone else. Otherwise nobody. This is what the player says, not what is true.
+5. clue: for a question, the one clue it earns. Otherwise none.
+6. lines: the person asked answers first. If clue is not none, the lines must say that clue out loud. If clue is none, do not mention any clue.
+7. clues_told: every clue from the list above that your lines tell the player.`;
 
   // The decisions come before the lines, so the lines follow them.
   const reply = await chatJson<{
+    kind: "question" | "accusation" | "small_talk";
     accuses: Character | "nobody";
     clue: Clue | "none";
     lines: Line[];
@@ -209,10 +219,22 @@ Fill the fields in this order
     {
       type: "object",
       additionalProperties: false,
-      required: ["talking_to", "asks_about", "accuses", "clue", "lines", "clues_told"],
+      required: [
+        "talking_to",
+        "in_english",
+        "kind",
+        "accuses",
+        "clue",
+        "lines",
+        "clues_told",
+      ],
       properties: {
         talking_to: { type: "string", enum: [...CHARACTERS, "everyone"] },
-        asks_about: { type: "string" },
+        in_english: { type: "string" },
+        kind: {
+          type: "string",
+          enum: ["question", "accusation", "small_talk"],
+        },
         accuses: { type: "string", enum: [...CHARACTERS, "nobody"] },
         clue: { type: "string", enum: [...missing, "none"] },
         lines: linesSchema,
@@ -226,12 +248,19 @@ Fill the fields in this order
     signal,
   );
 
+  // Rao can be blamed out loud, but he is not a suspect.
+  const accuses =
+    (reply.kind === "accusation" &&
+      SUSPECTS.find((suspect) => suspect === reply.accuses)) ||
+    null;
   return {
     lines: cleanLines(reply.lines),
     // Characters sometimes let a second clue slip. The board has to show it too.
     clues: missing.filter(
-      (clue) => clue === reply.clue || reply.clues_told.includes(clue),
+      (clue) =>
+        (clue === reply.clue && reply.kind === "question") ||
+        reply.clues_told.includes(clue),
     ),
-    accuses: reply.accuses === "nobody" ? null : reply.accuses,
+    accuses,
   };
 }

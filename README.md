@@ -23,7 +23,7 @@ Mic → Saaras (saaras:v4) → Story director (sarvam-105b-conversations) → Bu
 
 ## The story: The last local to Virar
 
-A red bag vanishes on the last Mumbai local of the night. You are the detective, and there are three passengers to question. Each question moves the train one stop, so you have 12 before Virar. Find two clues, then name the thief.
+A red bag vanishes on the last Mumbai local of the night. You are the detective. Inspector Rao is on the case with you, and there are two suspects to question: Meera and Chotu. Each question moves the train one stop, so you have 12 before Virar. Find two clues, then name the thief.
 
 You can play in Hindi, English, Tamil, Telugu, Bengali, Marathi, Gujarati, Kannada, Malayalam, Punjabi or Odia, with English subtitles.
 

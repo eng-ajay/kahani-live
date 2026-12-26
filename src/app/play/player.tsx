@@ -16,6 +16,7 @@ import {
   type Clue,
   type Ending,
   type Line,
+  type Suspect,
   type TurnRequest,
   type TurnResponse,
 } from "@/lib/story";
@@ -33,10 +34,10 @@ const COLOUR: Record<Character, string> = {
 const ENDINGS: Record<Ending, { title: string; detail: string }> = {
   solved: {
     title: "Case solved",
-    detail: "You had the proof, and Rao confessed. Meera has her bag back.",
+    detail: "You had the proof, and Meera confessed. The bag is back.",
   },
   no_proof: {
-    title: "He walked free",
+    title: "The thief walked free",
     detail: "You named the right person without enough proof. Find two clues.",
   },
   wrong_person: {
@@ -92,7 +93,7 @@ export function Player() {
   const [clues, setClues] = useState<Clue[]>([]);
   const [asked, setAsked] = useState(0);
   const [speaker, setSpeaker] = useState<Character | null>(null);
-  const [suspect, setSuspect] = useState<Character | null>(null);
+  const [suspect, setSuspect] = useState<Suspect | null>(null);
   const [ending, setEnding] = useState<Ending | null>(null);
   const [subtitles, setSubtitles] = useState(true);
   const [notice, setNotice] = useState("");
@@ -423,9 +424,9 @@ function Intro(props: {
         </h1>
       </div>
       <p className="max-w-xl text-lg leading-relaxed">
-        A red bag has vanished on the last train of the night, and you are the
-        detective. Question three passengers out loud. They answer in their own
-        voices. Name the thief before the train reaches Virar.
+        A red bag has vanished on the last train of the night. You are the
+        detective, and Inspector Rao is with you. Question Meera and Chotu out
+        loud, and name the thief before the train reaches Virar.
       </p>
       <fieldset disabled={props.loading}>
         <legend className="mb-3 text-dim">Which language will you speak?</legend>

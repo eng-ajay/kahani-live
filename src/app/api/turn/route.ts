@@ -9,6 +9,7 @@ import { LANGUAGES, SarvamError, transcribe } from "@/lib/sarvam";
 import {
   CHARACTERS,
   CLUES,
+  SUSPECTS,
   type HistoryLine,
   type TurnRequest,
   type TurnResponse,
@@ -51,8 +52,8 @@ function parseTurn(raw: FormDataEntryValue | null): TurnRequest | string {
     if (text && text.length > MAX_SAY_CHARS)
       return `text must be at most ${MAX_SAY_CHARS} characters`;
   } else if (action?.type === "accuse") {
-    if (!isOneOf(CHARACTERS, action.suspect))
-      return `suspect must be one of: ${CHARACTERS.join(", ")}`;
+    if (!isOneOf(SUSPECTS, action.suspect))
+      return `suspect must be one of: ${SUSPECTS.join(", ")}`;
   } else if (action?.type !== "start") {
     return "action must be start, say or accuse";
   }

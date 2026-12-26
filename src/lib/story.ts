@@ -4,19 +4,23 @@ import type { Emotion, Language } from "@/lib/sarvam";
 export const CHARACTERS = ["rao", "meera", "chotu"] as const;
 export type Character = (typeof CHARACTERS)[number];
 
+/** Who the player can arrest. Rao is the inspector on the case. */
+export const SUSPECTS = ["meera", "chotu"] as const satisfies Character[];
+export type Suspect = (typeof SUSPECTS)[number];
+
 export const CAST: Record<
   Character,
   { name: string; role: string; voice: string; englishVoice: string }
 > = {
   rao: {
     name: "Inspector Rao",
-    role: "Railway police",
+    role: "Railway inspector",
     voice: "mukul_hi_suspense",
     englishVoice: "rustom_en_suspense",
   },
   meera: {
     name: "Meera",
-    role: "Lost her red bag",
+    role: "Nervous passenger",
     voice: "simran_hi_conversation",
     englishVoice: "simran_en_therapist",
   },
@@ -39,15 +43,17 @@ export type Clue = (typeof CLUES)[number];
 export const CLUE_TEXT: Record<Clue, { title: string; detail: string }> = {
   torn_ticket: {
     title: "Torn ticket",
-    detail: "Half a first class ticket, found where the bag was.",
+    detail:
+      "Half the ticket lay where the bag was. The other half of the ticket was in Meera's pocket.",
   },
   red_thread: {
     title: "Red thread",
-    detail: "Stuck on Rao's sleeve.",
+    detail: "From the bag. It was stuck on Meera's dupatta.",
   },
   wrong_time: {
     title: "Two stories",
-    detail: "Rao says he boarded at Andheri. Meera saw him at Dadar.",
+    detail:
+      "Meera says she boarded at Andheri. Chotu sold her chai at Dadar.",
   },
 };
 
@@ -104,7 +110,7 @@ export type TurnRequest = {
     | { type: "start" }
     /** Leave `text` out when the turn carries recorded audio. */
     | { type: "say"; text?: string }
-    | { type: "accuse"; suspect: Character };
+    | { type: "accuse"; suspect: Suspect };
 };
 
 export type TurnResponse = {
@@ -114,6 +120,6 @@ export type TurnResponse = {
   /** Clues found in this turn. */
   clues: Clue[];
   /** The player seems to accuse someone. The UI asks before it ends the story. */
-  accuses: Character | null;
+  accuses: Suspect | null;
   ending: Ending | null;
 };
