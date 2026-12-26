@@ -89,8 +89,8 @@ kahani-live/
 
 | Lane | Owner | Cards |
 |------|-------|-------|
-| Voice + Voice Lab | Ajay | #3, #16, #17, #18, #21, checkpoints (#30) |
-| Story engine | Jeeva | #10, #12, #20, stretch #26 |
+| Lead / coordination | Ajay | Reviews, Sarvam comms, Discord, unblocking |
+| Story engine + Voice Lab | Jeeva | #3, #10, #12, #16, #17, #18, #20, #21, checkpoints (#30), stretch #26 |
 | Voices + UI | Krishna | #11, #13, #14, #15 |
 | Ship + demo | Ossai | #19 deploy, #22 video, #24 social |
 | Shared | All | #23 final README + submission, daily posts |
