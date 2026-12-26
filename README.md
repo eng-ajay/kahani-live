@@ -29,7 +29,8 @@ You can play in Hindi, English, Tamil, Telugu, Bengali, Marathi, Gujarati, Kanna
 
 | Path | What it does |
 |------|--------------|
-| `src/app/player.tsx` | The game screen |
+| `src/app/play/player.tsx` | The game screen, at `/play` |
+| `src/app/page.tsx` | A scene to listen to, at `/` |
 | `src/app/api/turn/route.ts` | One turn: voice or text in, the characters' lines out |
 | `src/app/api/tts/route.ts` | One line in, MP3 out |
 | `src/lib/director.ts` | Prompts, clue rules and endings |

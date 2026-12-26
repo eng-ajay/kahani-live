@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, useState } from "react";
 
 type Line = {
@@ -110,6 +111,14 @@ export default function Home() {
             >
               Stop
             </button>
+          )}
+          {playing === null && (
+            <Link
+              href="/play"
+              className="rounded-full border border-zinc-700 px-6 py-3"
+            >
+              Play live game
+            </Link>
           )}
         </div>
 

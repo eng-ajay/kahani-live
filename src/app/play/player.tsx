@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { Language } from "@/lib/sarvam";
 import {
@@ -450,6 +451,12 @@ function Intro(props: {
         <BoardButton onClick={props.onBegin} disabled={props.loading}>
           {props.loading ? "Boarding…" : "Board the train"}
         </BoardButton>
+        <Link
+          href="/"
+          className="flex min-h-12 items-center text-dim underline underline-offset-4 hover:text-lamp"
+        >
+          Listen to a scene
+        </Link>
         <p className="text-sm text-dim">
           All voices are AI, made with Sarvam Bulbul.
         </p>
