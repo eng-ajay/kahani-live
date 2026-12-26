@@ -1,69 +1,170 @@
-import Image from "next/image";
+"use client";
+
+import { useRef, useState } from "react";
+
+type Line = {
+  character: string;
+  speaker: string;
+  emotion?: string;
+  text: string;
+};
+
+// Checkpoint 2 demo scene. Voice ids: replace with ones from the Bulbul v4 Pro guide.
+const SCENE: Line[] = [
+  {
+    character: "Narrator",
+    speaker: "mukul_hi_suspense",
+    text: "रात के बारह बजे, मुंबई लोकल का आख़िरी डिब्बा। सब सो रहे थे... सिवाय एक के।",
+  },
+  {
+    character: "Inspector Rao",
+    speaker: "mukul_hi_suspense",
+    emotion: "angry",
+    text: "रुको! तुम कल रात कहाँ थे? सच बताओ!",
+  },
+  {
+    character: "Meera",
+    speaker: "mukul_hi_suspense",
+    emotion: "fear",
+    text: "[SIGH] मैं... मैं तो घर पे थी, इंस्पेक्टर साहब।",
+  },
+  {
+    character: "Inspector Rao",
+    speaker: "mukul_hi_suspense",
+    emotion: "whisper",
+    text: "तो फिर ये फटा हुआ टिकट तुम्हारी जेब में कैसे आया?",
+  },
+];
 
 export default function Home() {
+  const [lines, setLines] = useState(SCENE);
+  const [playing, setPlaying] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [ms, setMs] = useState<Record<number, number>>({});
+  const stop = useRef(false);
+
+  async function speak(i: number) {
+    const line = lines[i];
+    const t0 = performance.now();
+    const res = await fetch("/api/tts", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        text: line.text,
+        speaker: line.speaker,
+        language: "hi-IN",
+        emotion: line.emotion,
+      }),
+    });
+    if (!res.ok) throw new Error((await res.json()).error ?? res.statusText);
+    const blob = await res.blob();
+    setMs((m) => ({ ...m, [i]: Math.round(performance.now() - t0) }));
+    const audio = new Audio(URL.createObjectURL(blob));
+    await new Promise<void>((resolve, reject) => {
+      audio.onended = () => resolve();
+      audio.onerror = () => reject(new Error("Audio playback failed"));
+      audio.play().catch(reject);
+    });
+  }
+
+  async function playAll(from = 0, only = false) {
+    setError(null);
+    stop.current = false;
+    try {
+      for (let i = from; i < lines.length; i++) {
+        if (stop.current) break;
+        setPlaying(i);
+        await speak(i);
+        if (only) break;
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setPlaying(null);
+    }
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+    <main className="min-h-screen bg-zinc-950 text-zinc-100 px-6 py-12">
+      <div className="mx-auto max-w-2xl">
+        <p className="text-sm uppercase tracking-widest text-amber-400">
+          Kahani Live · Episode 1
+        </p>
+        <h1 className="mt-2 text-4xl font-bold">Mumbai Local Mystery</h1>
+        <p className="mt-2 text-zinc-400">
+          A live audio drama in Indian languages. Voices by Sarvam Bulbul v4 Pro.
+        </p>
+
+        <div className="mt-8 flex gap-3">
+          <button
+            onClick={() => playAll()}
+            disabled={playing !== null}
+            className="rounded-full bg-amber-400 px-6 py-3 font-semibold text-black disabled:opacity-50"
           >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+            {playing !== null ? "Playing…" : "▶ Play scene"}
+          </button>
+          {playing !== null && (
+            <button
+              onClick={() => (stop.current = true)}
+              className="rounded-full border border-zinc-700 px-6 py-3"
+            >
+              Stop
+            </button>
+          )}
         </div>
-      </main>
-    </div>
+
+        {error && (
+          <p className="mt-4 rounded bg-red-950 p-3 text-red-300">{error}</p>
+        )}
+
+        <ol className="mt-8 space-y-4">
+          {lines.map((line, i) => (
+            <li
+              key={i}
+              className={`rounded-xl border p-4 transition ${
+                playing === i
+                  ? "border-amber-400 bg-zinc-900"
+                  : "border-zinc-800"
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2 text-sm">
+                <span className="font-semibold text-amber-300">
+                  {line.character}
+                  {line.emotion && (
+                    <span className="ml-2 rounded bg-zinc-800 px-2 py-0.5 text-xs text-zinc-300">
+                      {line.emotion}
+                    </span>
+                  )}
+                </span>
+                <span className="flex items-center gap-2 text-zinc-500">
+                  {ms[i] !== undefined && <span>{ms[i]} ms</span>}
+                  <input
+                    value={line.speaker}
+                    onChange={(e) =>
+                      setLines((ls) =>
+                        ls.map((l, j) =>
+                          j === i ? { ...l, speaker: e.target.value } : l,
+                        ),
+                      )
+                    }
+                    className="w-40 rounded bg-zinc-900 px-2 py-1 text-xs text-zinc-300"
+                    aria-label="Voice id"
+                  />
+                  <button
+                    onClick={() => playAll(i, true)}
+                    disabled={playing !== null}
+                    className="text-amber-400 disabled:opacity-40"
+                    aria-label="Play line"
+                  >
+                    ▶
+                  </button>
+                </span>
+              </div>
+              <p className="mt-2 text-lg">{line.text}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </main>
   );
 }
