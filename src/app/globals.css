@@ -1,26 +1,39 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* Night train: dark carriage, yellow station boards. */
+@theme {
+  --color-night: #10131c;
+  --color-seat: #1b2030;
+  --color-rail: #333b52;
+  --color-lamp: #f3efe4;
+  --color-dim: #a4abbe;
+  --color-board: #ffc91f;
+  --color-ink: #16130a;
+  --color-alarm: #ff6b5e;
+  --color-rao: #8fb4ff;
+  --color-meera: #ff9d8a;
+  --color-chotu: #7fd6a4;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+  --font-board: var(--font-baloo), system-ui, sans-serif;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-night);
+  color: var(--color-lamp);
+  font-family: var(--font-sans);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-board);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
 }

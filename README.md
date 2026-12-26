@@ -13,13 +13,29 @@ A radio drama where **you are a character**. You speak, and the AI characters re
 ## How it works
 
 ```
-Mic → Sarvam STT (saaras:v4) → Story Director LLM (sarvam-105b) → Bulbul v4 Pro TTS (multi-voice, emotional) → Speaker
+Mic → Saaras (saaras:v4) → Story director (sarvam-105b-conversations) → Bulbul (bulbul:v4-pro) → Speaker
 ```
 
-1. **Listen**: push-to-talk speech-to-text with code-mixed (Hinglish) input.
-2. **Direct**: an LLM "director" keeps story state (plot, characters, scene) and returns the next lines as structured JSON: `{character, emotion, text}`.
-3. **Perform**: each character is mapped to a distinct Bulbul v4 Pro voice and style.
-4. **Branch**: the user's choices change the plot.
+1. **Listen**: tap to speak. Saaras turns your voice into text and keeps mixed speech such as Hinglish.
+2. **Direct**: Sarvam 105B plays the characters. It returns each line as JSON: `{character, emotion, text, english}`.
+3. **Perform**: every character has their own Bulbul v4 Pro voice, and each line carries an emotion tag.
+4. **Branch**: clues, the arrest and the four endings are decided in our code, not by the model.
+
+## The story: The last local to Virar
+
+A red bag vanishes on the last Mumbai local of the night. You are the detective. Inspector Rao is on the case with you, and there are two suspects to question: Meera and Chotu. Each question moves the train one stop, so you have 12 before Virar. Find two clues, then name the thief.
+
+You can play in Hindi, English, Tamil, Telugu, Bengali, Marathi, Gujarati, Kannada, Malayalam, Punjabi or Odia, with English subtitles.
+
+| Path | What it does |
+|------|--------------|
+| `src/app/play/player.tsx` | The game screen, at `/play` |
+| `src/app/page.tsx` | A scene to listen to, at `/` |
+| `src/app/api/turn/route.ts` | One turn: voice or text in, the characters' lines out |
+| `src/app/api/tts/route.ts` | One line in, MP3 out |
+| `src/lib/director.ts` | Prompts, clue rules and endings |
+| `src/lib/story.ts` | Cast, voices, stations and shared types |
+| `src/lib/sarvam.ts` | All Sarvam API calls |
 
 Stack: Next.js (App Router, TypeScript, Tailwind), Supabase (optional), deployed on Vercel.
 
