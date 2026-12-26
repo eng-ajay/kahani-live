@@ -95,16 +95,19 @@ kahani-live/
 
 Shared contract first (Dec 26 morning): agree on types in `src/lib/types.ts` so lanes can work in parallel with mocks.
 
-## 7. Timeline
+## 7. Timeline (tracked as GitHub milestones)
 
-| Day | Goal |
-|-----|------|
-| **Dec 25** | Repo + plan + Next.js scaffold, API keys, join Discord, read Bulbul v4 Pro guide, invite team |
-| **Dec 26** | Types contract. End-to-end loop with 1 character: speak → STT → LLM → TTS → play |
-| **Dec 27** | Multi-character voices + emotions, story state, full first story |
-| **Dec 28** | UI polish, 3 endings, Voice Lab page, deploy to Vercel |
-| **Dec 29** | Stretch (barge-in, SFX), feedback report, record demo video. **Feature freeze tonight** |
-| **Dec 30** | Bug fixes only, submit early (deadline time from Discord) |
+Task cards: https://github.com/eng-ajay/kahani-live/issues · Today's work: label `today`
+
+| Milestone | Due | Exit criteria |
+|-----------|-----|---------------|
+| [Phase 1 - Foundation + Checkpoint 2](https://github.com/eng-ajay/kahani-live/milestone/1) | Dec 26 | Checkpoint 2 submitted (Sarvam TTS working, 15s recording) |
+| [Phase 2 - Core story loop](https://github.com/eng-ajay/kahani-live/milestone/2) | Dec 27 | Speak → STT → director → multi-voice TTS → play, full story |
+| [Phase 3 - Polish + Voice Lab + Deploy](https://github.com/eng-ajay/kahani-live/milestone/3) | Dec 28 | Polished UI + endings, Voice Lab, live Vercel URL |
+| [Phase 4 - Demo + Submit](https://github.com/eng-ajay/kahani-live/milestone/4) | Dec 30 | Feedback report, demo video, final README, submitted |
+| [Stretch (only if ahead)](https://github.com/eng-ajay/kahani-live/milestone/5) | Dec 29 | Dropped if open at feature freeze |
+
+Daily checkpoints from Sarvam (email/Discord) get their own card in that day's milestone.
 
 ## 8. Hackathon scoring checklist
 
