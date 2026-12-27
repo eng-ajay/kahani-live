@@ -8,33 +8,74 @@ export type Character = (typeof CHARACTERS)[number];
 export const SUSPECTS = ["meera", "chotu"] as const satisfies Character[];
 export type Suspect = (typeof SUSPECTS)[number];
 
-export const CAST: Record<
-  Character,
-  { name: string; role: string; voice: string; englishVoice: string }
-> = {
+export const CAST: Record<Character, { name: string; role: string }> = {
   rao: {
     name: "Inspector Rao",
     role: "Railway inspector",
-    voice: "mukul_hi_suspense",
-    englishVoice: "rustom_en_suspense",
   },
   meera: {
     name: "Meera",
     role: "Nervous passenger",
-    voice: "simran_hi_conversation",
-    englishVoice: "simran_en_therapist",
   },
   chotu: {
     name: "Chotu",
     role: "Chai seller",
-    voice: "ashok_hi_character",
-    englishVoice: "dev_en_conversational",
   },
 };
 
+/** Voices that speak the language natively: Rao, Meera, Chotu. */
+const VOICES: Record<Language, [rao: string, meera: string, chotu: string]> = {
+  "hi-IN": ["mukul_hi_suspense", "simran_hi_conversation", "chirag_hi_social"],
+  "en-IN": [
+    "rustom_en_suspense",
+    "simran_en_conversation",
+    "dev_en_conversational",
+  ],
+  "ta-IN": ["aravind_ta_suspense", "nila_ta_customer", "vijay_ta_narration"],
+  "te-IN": [
+    "tarun_te_narration",
+    "kavitha_te_conversation",
+    "charan_te_companion",
+  ],
+  "bn-IN": [
+    "bimal_bn_suspense",
+    "roopa_bn_conversational",
+    "arnab_bn_conversation",
+  ],
+  "mr-IN": [
+    "soham_mr_narration",
+    "rupali_mr_stories",
+    "nilesh_mr_conversation",
+  ],
+  "gu-IN": [
+    "mukul_hi_suspense",
+    "pooja_gu_conversational",
+    "bhavik_gu_conversation",
+  ],
+  "kn-IN": [
+    "prajwal_kn_narration",
+    "chaitra_kn_conversation",
+    "chetan_kn_conversation",
+  ],
+  "ml-IN": [
+    "sreejith_ml_customer",
+    "anagha_ml_companion",
+    "midhun_ml_companion",
+  ],
+  "pa-IN": [
+    "harpreet_pa_narration",
+    "simran_hi_conversation",
+    "jaspal_pa_banking",
+  ],
+  "od-IN": [
+    "prasanta_or_documentary",
+    "barsha_or_stories",
+    "soumya_or_stories",
+  ],
+};
+
 export function voiceFor(character: Character, language: Language): string {
-  const { voice, englishVoice } = CAST[character];
-  return language === "en-IN" ? englishVoice : voice;
+  return VOICES[language][CHARACTERS.indexOf(character)];
 }
 
 export const CLUES = ["torn_ticket", "red_thread", "wrong_time"] as const;
@@ -52,8 +93,7 @@ export const CLUE_TEXT: Record<Clue, { title: string; detail: string }> = {
   },
   wrong_time: {
     title: "Two stories",
-    detail:
-      "Meera says she boarded at Andheri. Chotu sold her chai at Dadar.",
+    detail: "Meera says she boarded at Andheri. Chotu sold her chai at Dadar.",
   },
 };
 
@@ -93,7 +133,8 @@ export type Ending = "solved" | "no_proof" | "wrong_person" | "last_stop";
 
 export type Line = {
   character: Character;
-  emotion: Emotion;
+  /** Most lines are calm. An emotion colours the first sentence only. */
+  emotion: Emotion | "calm";
   text: string;
   /** English subtitle. */
   english: string;
@@ -109,7 +150,12 @@ export type TurnRequest = {
   action:
     | { type: "start" }
     /** Leave `text` out when the turn carries recorded audio. */
-    | { type: "say"; text?: string }
+    | {
+        type: "say";
+        text?: string;
+        /** The arrest that the game is asking the player about. */
+        confirming?: Suspect;
+      }
     | { type: "accuse"; suspect: Suspect };
 };
 

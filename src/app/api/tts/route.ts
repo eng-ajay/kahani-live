@@ -10,7 +10,10 @@ export const maxDuration = 90;
 
 function parseLine(body: unknown): TtsLine | string {
   if (typeof body !== "object" || body === null) return "Body must be JSON";
-  const { text, speaker, language, emotion } = body as Record<string, unknown>;
+  const { text, speaker, language, emotion, format } = body as Record<
+    string,
+    unknown
+  >;
 
   if (typeof text !== "string" || !text.trim()) return "text is required";
   // Bulbul counts the emotion tag towards its limit.
@@ -26,11 +29,13 @@ function parseLine(body: unknown): TtsLine | string {
     !EMOTIONS.includes(emotion as (typeof EMOTIONS)[number])
   )
     return `emotion must be one of: ${EMOTIONS.join(", ")}`;
+  if (format !== undefined && format !== "mp3" && format !== "pcm")
+    return "format must be mp3 or pcm";
 
-  return { text, speaker, language, emotion } as TtsLine;
+  return { text, speaker, language, emotion, format } as TtsLine;
 }
 
-/** One story line in, MP3 audio out. */
+/** One story line in, MP3 or raw audio out, streamed as Bulbul makes it. */
 export async function POST(request: Request) {
   const line = parseLine(await request.json().catch(() => null));
   if (typeof line === "string")
@@ -51,6 +56,9 @@ export async function POST(request: Request) {
   }
 
   return new Response(upstream.body, {
-    headers: { "Content-Type": "audio/mpeg", "Cache-Control": "no-store" },
+    headers: {
+      "Content-Type": line.format === "pcm" ? "audio/pcm" : "audio/mpeg",
+      "Cache-Control": "no-store",
+    },
   });
 }

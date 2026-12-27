@@ -1,5 +1,6 @@
 import {
   answer,
+  confirmsArrest,
   endingFor,
   isLastStop,
   playEnding,
@@ -11,6 +12,7 @@ import {
   CLUES,
   SUSPECTS,
   type HistoryLine,
+  type Suspect,
   type TurnRequest,
   type TurnResponse,
 } from "@/lib/story";
@@ -46,11 +48,13 @@ function parseTurn(raw: FormDataEntryValue | null): TurnRequest | string {
     return "history must be a list of {who, text}";
 
   if (action?.type === "say") {
-    const { text } = action;
+    const { text, confirming } = action;
     if (text !== undefined && typeof text !== "string")
       return "text must be a string";
     if (text && text.length > MAX_SAY_CHARS)
       return `text must be at most ${MAX_SAY_CHARS} characters`;
+    if (confirming !== undefined && !isOneOf(SUSPECTS, confirming))
+      return `confirming must be one of: ${SUSPECTS.join(", ")}`;
   } else if (action?.type === "accuse") {
     if (!isOneOf(SUSPECTS, action.suspect))
       return `suspect must be one of: ${SUSPECTS.join(", ")}`;
@@ -83,12 +87,9 @@ async function play(
   if (action.type === "start")
     return { ...turn, lines: await playOpening(language, signal) };
 
-  if (action.type === "accuse") {
-    const ending = endingFor(action.suspect, clues);
-    const said: HistoryLine = {
-      who: "you",
-      text: `${action.suspect} is the thief.`,
-    };
+  const arrest = async (suspect: Suspect) => {
+    const ending = endingFor(suspect, clues);
+    const said: HistoryLine = { who: "you", text: `${suspect} is the thief.` };
     const lines = await playEnding(
       ending,
       language,
@@ -97,12 +98,17 @@ async function play(
       signal,
     );
     return { ...turn, lines, ending };
-  }
+  };
+  if (action.type === "accuse") return arrest(action.suspect);
 
   const heard = audio
     ? await transcribe(audio, language, signal)
     : (action.text ?? "").trim();
   if (!heard) return turn;
+
+  const { confirming } = action;
+  if (confirming && (await confirmsArrest(heard, confirming, signal)))
+    return { ...(await arrest(confirming)), heard };
 
   const missing = CLUES.filter((clue) => !clues.includes(clue));
   const reply = await answer(heard, language, history, missing, signal);
@@ -148,7 +154,23 @@ export async function POST(request: Request) {
     return Response.json({ error: "Recording is too long" }, { status: 413 });
 
   try {
-    return Response.json(await play(turn, audio, request.signal));
+    const started = performance.now();
+    const reply = await play(turn, audio, request.signal);
+    console.info(
+      "turn",
+      JSON.stringify({
+        ms: Math.round(performance.now() - started),
+        language: turn.language,
+        action: turn.action.type,
+        lines: reply.lines.map((line) => `${line.character}:${line.emotion}`),
+        // What people say stays out of the log unless we ask for it.
+        ...(process.env.LOG_WORDS && {
+          heard: reply.heard,
+          said: reply.lines.map((line) => line.text),
+        }),
+      }),
+    );
+    return Response.json(reply);
   } catch (error) {
     console.error("Story turn failed:", error);
     const busy = error instanceof SarvamError && error.status === 429;
