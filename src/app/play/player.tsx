@@ -11,7 +11,6 @@ import {
   LANGUAGE_NAMES,
   MAX_QUESTIONS,
   STATIONS,
-  voiceFor,
   type Character,
   type Clue,
   type Ending,
@@ -20,7 +19,8 @@ import {
   type TurnRequest,
   type TurnResponse,
 } from "@/lib/story";
-import { useRecorder } from "./use-recorder";
+import { useMic, type MicMode } from "./use-mic";
+import { VOICE_RATE, Voice } from "./voice";
 
 type Entry = { id: number; you: string } | ({ id: number } & Line);
 type Phase = "intro" | "thinking" | "speaking" | "listening" | "yours" | "over";
@@ -50,41 +50,17 @@ const ENDINGS: Record<Ending, { title: string; detail: string }> = {
   },
 };
 
-// A silent clip. Playing it on the first tap lets the page play sound later.
-const SILENCE =
-  "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
-
 const spoken = (text: string) =>
-  text.replace(/\[[A-Z]+\]/g, "").replace(/ {2,}/g, " ").trim();
+  text
+    .replace(/\[[A-Z]+\]/g, "")
+    .replace(/ {2,}/g, " ")
+    .trim();
 
 const newStory = (): Pick<TurnRequest, "history" | "clues" | "asked"> => ({
   history: [],
   clues: [],
   asked: 0,
 });
-
-const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
-async function fetchVoice(line: Line, language: Language, signal: AbortSignal) {
-  for (let attempt = 1; ; attempt++) {
-    const response = await fetch("/api/tts", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        text: line.text,
-        emotion: line.emotion,
-        speaker: voiceFor(line.character, language),
-        language,
-      }),
-      signal,
-    });
-    if (response.ok) return response.blob();
-    // Bulbul allows a few requests at once, so a busy moment passes quickly.
-    if (response.status !== 429 || attempt === 4)
-      throw new Error(`Voice failed: ${response.status}`);
-    await pause(attempt * 800);
-  }
-}
 
 export function Player() {
   const [language, setLanguage] = useState<Language>("hi-IN");
@@ -98,20 +74,36 @@ export function Player() {
   const [subtitles, setSubtitles] = useState(true);
   const [notice, setNotice] = useState("");
   const [draft, setDraft] = useState("");
+  // While a spoken turn is thinking, the player can still go on talking.
+  const [bySpeech, setBySpeech] = useState(false);
 
-  const audio = useRef<HTMLAudioElement | null>(null);
+  const audio = useRef<AudioContext | null>(null);
   const run = useRef<AbortController | null>(null);
   const playing = useRef<Promise<void>>(Promise.resolve());
   // What the next turn sends. Ahead of the screen, which waits for each voice.
   const story = useRef(newStory());
   const nextId = useRef(0);
   const script = useRef<HTMLOListElement>(null);
-  const recorder = useRecorder((clip) => {
-    if (clip) void takeTurn({ type: "say" }, clip);
-    else {
-      setPhase("yours");
-      setNotice("I could not hear you. Move closer to the mic and try again.");
-    }
+
+  const deaf =
+    phase === "intro" ||
+    phase === "over" ||
+    ending !== null ||
+    (phase === "thinking" && !bySpeech);
+  const micMode: MicMode = deaf
+    ? "off"
+    : phase === "speaking"
+      ? "strict"
+      : "open";
+  const mic = useMic(micMode, {
+    onStart: () => {
+      run.current?.abort(); // Characters stop when the player talks over them.
+      setSpeaker(null);
+      setNotice("");
+      setPhase("listening");
+    },
+    onStop: (clip) =>
+      void takeTurn({ type: "say", confirming: suspect ?? undefined }, clip),
   });
 
   useEffect(() => {
@@ -121,7 +113,8 @@ export function Player() {
   useEffect(
     () => () => {
       run.current?.abort();
-      audio.current?.pause();
+      void audio.current?.close();
+      audio.current = null;
     },
     [],
   );
@@ -131,37 +124,17 @@ export function Player() {
     setEntries((before) => [...before, { id, ...entry }]);
   }
 
-  /** Plays one clip. Resolves when it ends, fails to play or is cut off. */
-  function playClip(clip: Blob, signal: AbortSignal) {
-    const element = audio.current!;
-    const url = URL.createObjectURL(clip);
-    return new Promise<void>((resolve) => {
-      const done = () => {
-        element.onended = element.onerror = null;
-        element.pause();
-        URL.revokeObjectURL(url);
-        resolve();
-      };
-      element.onended = element.onerror = done;
-      signal.addEventListener("abort", done, { once: true });
-      element.src = url;
-      element.play().catch(done);
-    });
-  }
-
   async function perform(lines: Line[], signal: AbortSignal) {
-    // Fetch every voice now, so there is no gap between lines.
-    const clips = lines.map((line) =>
-      fetchVoice(line, language, signal).catch(() => null),
-    );
+    // Load every voice now, so there is no gap between lines.
+    const voices = lines.map((line) => new Voice(line, language, signal));
     for (const [index, line] of lines.entries()) {
-      const clip = await clips[index];
+      const loaded = await voices[index].ready;
       addEntry(line);
       // When the player interrupts, the rest is shown but not spoken.
       if (signal.aborted) continue;
       setPhase("speaking");
       setSpeaker(line.character);
-      if (clip) await playClip(clip, signal);
+      if (loaded) await voices[index].play(audio.current!, signal);
       else setNotice("A voice did not load, so read that line instead.");
     }
   }
@@ -173,7 +146,7 @@ export function Player() {
     const { signal } = controller;
     await playing.current; // Lets cut-off lines reach the screen first.
     setNotice("");
-    setSuspect(null);
+    setBySpeech(clip !== undefined);
     setPhase("thinking");
     if (action.type === "say" && action.text) addEntry({ you: action.text });
 
@@ -193,10 +166,14 @@ export function Player() {
       reply = await response.json();
     } catch {
       if (signal.aborted) return;
+      mic.clear();
       setPhase(action.type === "start" ? "intro" : "yours");
       setNotice("The story service did not answer. Try again.");
       return;
     }
+
+    if (signal.aborted) return;
+    mic.clear();
 
     if (action.type === "say") {
       if (!reply.heard) {
@@ -217,6 +194,7 @@ export function Player() {
     ];
     const found = story.current.clues;
     setEnding(reply.ending);
+    setSuspect(reply.accuses);
 
     playing.current = perform(reply.lines, signal);
     await playing.current;
@@ -224,34 +202,35 @@ export function Player() {
     if (signal.aborted) return;
 
     setSpeaker(null);
-    setSuspect(reply.accuses);
+    if (reply.ending) mic.close();
     setPhase(reply.ending ? "over" : "yours");
   }
 
   function begin() {
-    audio.current ??= new Audio();
-    audio.current.src = SILENCE;
-    audio.current.play().catch(() => {});
+    // Browsers allow sound and the mic only after a tap, so both start here.
+    audio.current ??= new AudioContext({ sampleRate: VOICE_RATE });
+    void audio.current.resume();
+    void openMic();
     story.current = newStory();
     setEntries([]);
     setClues([]);
     setAsked(0);
     setEnding(null);
+    setSuspect(null);
     void takeTurn({ type: "start" });
   }
 
-  async function toggleMic() {
-    if (phase === "listening") return recorder.stop();
-    run.current?.abort();
-    setSpeaker(null);
-    setNotice("");
-    setPhase("listening");
+  async function openMic() {
     try {
-      await recorder.start();
+      await mic.open();
     } catch {
-      setPhase("yours");
       setNotice("The mic is blocked. Allow it in your browser, or type below.");
     }
+  }
+
+  function mute() {
+    mic.close();
+    if (phase === "listening") setPhase("yours");
   }
 
   function send(event: React.FormEvent) {
@@ -259,7 +238,7 @@ export function Player() {
     const text = draft.trim();
     if (!text) return;
     setDraft("");
-    void takeTurn({ type: "say", text });
+    void takeTurn({ type: "say", text, confirming: suspect ?? undefined });
   }
 
   if (phase === "intro" || (phase === "thinking" && entries.length === 0))
@@ -335,6 +314,7 @@ export function Player() {
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <p className="text-lg">
                   Arrest {CAST[suspect].name}? This ends the story.
+                  {mic.on && " Say yes, or keep asking."}
                 </p>
                 <div className="flex gap-3">
                   <button
@@ -352,28 +332,37 @@ export function Player() {
               </div>
             ) : (
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                <button
-                  onClick={toggleMic}
-                  disabled={!canTalk && phase !== "listening"}
-                  className="relative min-h-14 shrink-0 overflow-hidden rounded-md bg-board px-6 font-board text-xl font-bold text-ink disabled:bg-seat disabled:text-dim sm:w-60"
-                >
-                  <span
-                    aria-hidden
-                    className="absolute inset-0 origin-left bg-alarm"
-                    style={{ transform: `scaleX(${recorder.level})` }}
-                  />
-                  <span className="relative">
-                    {phase === "listening"
-                      ? "Tap to send"
-                      : phase === "thinking"
-                        ? "They heard you…"
-                        : phase === "speaking"
-                          ? ending
-                            ? "The end"
-                            : "Interrupt"
-                          : "Tap to speak"}
-                  </span>
-                </button>
+                <div className="flex shrink-0 gap-2">
+                  <p
+                    role="status"
+                    className="relative grid min-h-14 flex-1 place-items-center overflow-hidden rounded-md bg-seat px-5 font-board text-lg font-bold sm:w-52"
+                  >
+                    <span
+                      aria-hidden
+                      className="absolute inset-0 origin-left bg-board/30"
+                      style={{ transform: `scaleX(${deaf ? 0 : mic.level})` }}
+                    />
+                    <span className="relative">
+                      {ending
+                        ? "The end"
+                        : phase === "listening"
+                          ? "Listening…"
+                          : phase === "thinking"
+                            ? "They heard you…"
+                            : !mic.on
+                              ? "Mic is off"
+                              : phase === "speaking"
+                                ? "Talk to interrupt"
+                                : "Your turn, just talk"}
+                    </span>
+                  </p>
+                  <button
+                    onClick={mic.on ? mute : openMic}
+                    className="min-h-14 rounded-md border border-rail px-4 hover:border-dim"
+                  >
+                    {mic.on ? "Mute" : "Turn on mic"}
+                  </button>
+                </div>
                 <form onSubmit={send} className="flex min-w-0 flex-1 gap-2">
                   <input
                     value={draft}
@@ -429,7 +418,9 @@ function Intro(props: {
         loud, and name the thief before the train reaches Virar.
       </p>
       <fieldset disabled={props.loading}>
-        <legend className="mb-3 text-dim">Which language will you speak?</legend>
+        <legend className="mb-3 text-dim">
+          Which language will you speak?
+        </legend>
         <div className="flex flex-wrap gap-2">
           {Object.entries(LANGUAGE_NAMES).map(([code, name]) => (
             <label
@@ -571,7 +562,9 @@ function ScriptLine({ entry, subtitle }: { entry: Entry; subtitle: boolean }) {
     <li className="max-w-[62ch]">
       <p className="text-sm" style={{ color: COLOUR[entry.character] }}>
         {CAST[entry.character].name}
-        <span className="text-dim"> · {entry.emotion}</span>
+        {entry.emotion !== "calm" && (
+          <span className="text-dim"> · {entry.emotion}</span>
+        )}
       </p>
       <p className="text-lg leading-relaxed">{spoken(entry.text)}</p>
       {subtitle && <p className="text-dim">{entry.english}</p>}

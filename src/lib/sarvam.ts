@@ -42,7 +42,13 @@ export type TtsLine = {
   speaker: string;
   language: Language;
   emotion?: Emotion;
+  /** pcm is 16-bit mono at 24 kHz, which can play before the line is complete. */
+  format?: "mp3" | "pcm";
 };
+
+/** Voices that Bulbul v4 Pro does not have. */
+const FLASH_VOICES =
+  /_(ml|or)_|^(nila_ta_customer|charan_te_companion|prajwal_kn_narration)$/;
 
 /** Text as sent to Bulbul. Only v4 Pro understands tags, so other models get none. */
 function toScript(line: TtsLine, model: string): string {
@@ -91,12 +97,14 @@ async function readJson(response: Response): Promise<Record<string, unknown>> {
   return response.json();
 }
 
-/** Calls Sarvam text-to-speech. The response body is an MP3 stream when `ok`. */
+/** Calls Sarvam text-to-speech. The response body is an audio stream when `ok`. */
 export function streamSpeech(
   line: TtsLine,
   signal?: AbortSignal,
 ): Promise<Response> {
-  const model = process.env.SARVAM_TTS_MODEL || "bulbul:v4-pro";
+  const model = FLASH_VOICES.test(line.speaker)
+    ? "bulbul:v4-flash"
+    : process.env.SARVAM_TTS_MODEL || "bulbul:v4-pro";
   return callSarvam(
     "/text-to-speech/stream",
     {
@@ -104,6 +112,10 @@ export function streamSpeech(
       language_code: line.language,
       model,
       speaker: line.speaker,
+      ...(line.format === "pcm" && {
+        output_audio_codec: "linear16",
+        speech_sample_rate: 24_000,
+      }),
     },
     90_000,
     signal,
@@ -131,6 +143,36 @@ export async function transcribe(
   return typeof result.transcript === "string" ? result.transcript.trim() : "";
 }
 
+/** Asks Sarvam Prism a yes or no question about `state`. */
+export async function decide(
+  state: string,
+  question: string,
+  signal?: AbortSignal,
+): Promise<boolean> {
+  const result = (await readJson(
+    await callSarvam(
+      "/v2/systemone",
+      {
+        model: "sarvam-prism",
+        state,
+        questions: { it: { type: "noul", instructions: question } },
+      },
+      3_000,
+      signal,
+    ),
+  )) as { answers?: { it?: { noul?: number } } };
+  const yes = result.answers?.it?.noul; // How likely "yes" is, from 0 to 1.
+  if (typeof yes !== "number") throw new Error("Prism gave no answer");
+  return yes >= 0.5;
+}
+
+/** Tried in order. Gemma runs on Sarvam Token Factory, for when 105B is stuck. */
+const CHAT_MODELS = [
+  "sarvam-105b-conversations",
+  "gemma4",
+  "sarvam-105b-conversations",
+];
+
 /** Asks Sarvam 105B for JSON that matches `schema`. */
 export async function chatJson<T>(
   system: string,
@@ -138,33 +180,36 @@ export async function chatJson<T>(
   schema: object,
   signal?: AbortSignal,
 ): Promise<T> {
-  // The model sometimes pads its JSON until it runs out of tokens. Asking again fixes it.
-  for (let attempt = 1; ; attempt++) {
-    const result = (await readJson(
-      await callSarvam(
-        "/v2/chat/completions",
-        {
-          model: "sarvam-105b-conversations",
-          messages: [
-            { role: "system", content: system },
-            { role: "user", content: user },
-          ],
-          temperature: 0.5,
-          max_tokens: 900,
-          response_format: {
-            type: "json_schema",
-            json_schema: { name: "reply", strict: true, schema },
-          },
-        },
-        20_000,
-        signal,
-      ),
-    )) as { choices?: { message?: { content?: string } }[] };
-
+  for (const [index, model] of CHAT_MODELS.entries()) {
     try {
+      const result = (await readJson(
+        await callSarvam(
+          "/v2/chat/completions",
+          {
+            model,
+            messages: [
+              { role: "system", content: system },
+              { role: "user", content: user },
+            ],
+            temperature: 0.5,
+            max_tokens: 900,
+            // Without this, 105B often pads its JSON with empty lines until it
+            // runs out of tokens. A higher value breaks the spelling in Tamil.
+            frequency_penalty: 0.1,
+            response_format: {
+              type: "json_schema",
+              json_schema: { name: "reply", strict: true, schema },
+            },
+          },
+          10_000,
+          signal,
+        ),
+      )) as { choices?: { message?: { content?: string } }[] };
       return JSON.parse(result.choices?.[0]?.message?.content ?? "") as T;
     } catch (error) {
-      if (attempt === 3) throw error;
+      if (signal?.aborted || index === CHAT_MODELS.length - 1) throw error;
+      console.warn(`${model} failed, trying the next model:`, String(error));
     }
   }
+  throw new Error("No chat model is set");
 }

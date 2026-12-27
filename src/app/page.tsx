@@ -10,11 +10,11 @@ type Line = {
   text: string;
 };
 
-// Checkpoint 2 demo scene. Voice ids: replace with ones from the Bulbul v4 Pro guide.
+// Checkpoint 2 demo scene. Rao and Meera sound the same as in /play.
 const SCENE: Line[] = [
   {
     character: "Narrator",
-    speaker: "mukul_hi_suspense",
+    speaker: "ashok_hi_character",
     text: "रात के बारह बजे, मुंबई लोकल का आख़िरी डिब्बा। सब सो रहे थे... सिवाय एक के।",
   },
   {
@@ -25,7 +25,7 @@ const SCENE: Line[] = [
   },
   {
     character: "Meera",
-    speaker: "mukul_hi_suspense",
+    speaker: "simran_hi_conversation",
     emotion: "fear",
     text: "[SIGH] मैं... मैं तो घर पे थी, इंस्पेक्टर साहब।",
   },
