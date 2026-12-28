@@ -6,10 +6,11 @@ import {
   playEnding,
   playOpening,
 } from "@/lib/director";
-import { LANGUAGES, SarvamError, transcribe } from "@/lib/sarvam";
+import { LANGUAGES, SarvamError, readPaper, transcribe } from "@/lib/sarvam";
 import {
   CHARACTERS,
   CLUES,
+  MAX_PAPER_BYTES,
   SUSPECTS,
   type HistoryLine,
   type Suspect,
@@ -74,6 +75,7 @@ function parseTurn(raw: FormDataEntryValue | null): TurnRequest | string {
 async function play(
   { language, history, clues, asked, action }: TurnRequest,
   audio: Blob | null,
+  paper: File | null,
   signal: AbortSignal,
 ): Promise<TurnResponse> {
   const turn: TurnResponse = {
@@ -101,16 +103,20 @@ async function play(
   };
   if (action.type === "accuse") return arrest(action.suspect);
 
-  const heard = audio
-    ? await transcribe(audio, language, signal)
-    : (action.text ?? "").trim();
+  let heard = (action.text ?? "").trim();
+  if (audio) heard = await transcribe(audio, language, signal);
+  if (paper) {
+    const words = await readPaper(paper, language, signal);
+    heard = words && `Look at this paper. It says: ${words.slice(0, 350)}`;
+  }
   if (!heard) return turn;
 
   const { confirming } = action;
   if (confirming && (await confirmsArrest(heard, confirming, signal)))
     return { ...(await arrest(confirming)), heard };
 
-  const missing = CLUES.filter((clue) => !clues.includes(clue));
+  // Anyone can bring a paper, so it earns no clue and nobody tells one.
+  const missing = paper ? [] : CLUES.filter((clue) => !clues.includes(clue));
   const reply = await answer(heard, language, history, missing, signal);
   // On the last stop the player still gets to confirm an accusation.
   if (reply.accuses || !isLastStop(asked + 1))
@@ -152,10 +158,15 @@ export async function POST(request: Request) {
     return Response.json({ error: "audio must be a file" }, { status: 400 });
   if (audio && audio.size > MAX_AUDIO_BYTES)
     return Response.json({ error: "Recording is too long" }, { status: 413 });
+  const paper = form.get("paper");
+  if (paper !== null && !(paper instanceof File))
+    return Response.json({ error: "paper must be a file" }, { status: 400 });
+  if (paper && paper.size > MAX_PAPER_BYTES)
+    return Response.json({ error: "Paper is too large" }, { status: 413 });
 
   try {
     const started = performance.now();
-    const reply = await play(turn, audio, request.signal);
+    const reply = await play(turn, audio, paper, request.signal);
     console.info(
       "turn",
       JSON.stringify({
