@@ -61,7 +61,8 @@ function toScript(line: TtsLine, model: string): string {
 /** Every Sarvam call goes through here, so the key is read in one place. */
 function callSarvam(
   path: string,
-  body: FormData | object,
+  /** Null sends a GET request. */
+  body: FormData | object | null,
   timeoutMs: number,
   signal?: AbortSignal,
 ): Promise<Response> {
@@ -71,12 +72,12 @@ function callSarvam(
   const isForm = body instanceof FormData;
   const timeout = AbortSignal.timeout(timeoutMs);
   return fetch(API_URL + path, {
-    method: "POST",
+    method: body ? "POST" : "GET",
     headers: {
       "api-subscription-key": apiKey,
-      ...(isForm ? {} : { "Content-Type": "application/json" }),
+      ...(isForm || !body ? {} : { "Content-Type": "application/json" }),
     },
-    body: isForm ? body : JSON.stringify(body),
+    body: isForm ? body : body && JSON.stringify(body),
     signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
   });
 }
@@ -141,6 +142,107 @@ export async function transcribe(
     await callSarvam("/speech-to-text", form, 30_000, signal),
   );
   return typeof result.transcript === "string" ? result.transcript.trim() : "";
+}
+
+/**
+ * Turns a spoken note into clean text with Dictate. It drops "um" and false
+ * starts, and spells the names in `vocabulary` as given.
+ */
+export async function dictate(
+  audio: Blob,
+  language: Language,
+  vocabulary: { word: string; sounds_like?: string[] }[],
+  signal?: AbortSignal,
+): Promise<string> {
+  const form = new FormData();
+  form.set("file", audio, "note.wav");
+  form.set("language_code", language);
+  form.set("mode", "codemix");
+  form.set("vocabulary", JSON.stringify(vocabulary));
+  const result = await readJson(
+    await callSarvam("/v2/dictate", form, 20_000, signal),
+  );
+  return typeof result.text === "string" ? result.text.trim() : "";
+}
+
+/** Mayura keeps slang right. Sarvam Translate steps in when it fails. */
+const TRANSLATORS = [
+  // modern-colloquial turned "sold chai to her" into "sold her chai".
+  { model: "mayura:v1", mode: "classic-colloquial" },
+  { model: "sarvam-translate:v1", mode: "formal" },
+];
+
+/** Translates one short line. */
+export async function translate(
+  text: string,
+  from: Language,
+  to: Language,
+  signal?: AbortSignal,
+): Promise<string> {
+  let failure: unknown;
+  for (const translator of TRANSLATORS) {
+    try {
+      const { translated_text: translated } = await readJson(
+        await callSarvam(
+          "/translate",
+          {
+            input: text,
+            source_language_code: from,
+            target_language_code: to,
+            ...translator,
+          },
+          10_000,
+          signal,
+        ),
+      );
+      if (typeof translated === "string" && translated.trim())
+        return translated.trim();
+      failure = new Error(`${translator.model} gave no translation`);
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      failure = error;
+    }
+    console.warn(`${translator.model} failed:`, failure);
+  }
+  throw failure;
+}
+
+/** Reads the text on a photo or PDF with Document AI. Takes about 3 seconds. */
+export async function readPaper(
+  paper: File,
+  language: Language,
+  signal?: AbortSignal,
+): Promise<string> {
+  const form = new FormData();
+  form.set("file", paper);
+  form.set("language", language);
+  form.set("output_format", "md");
+  const { job_id: job } = await readJson(
+    await callSarvam("/doc-ai/v1/job/parse", form, 20_000, signal),
+  );
+
+  for (let attempt = 0; attempt < 20; attempt++) {
+    await new Promise((resolve) => setTimeout(resolve, 1_000));
+    const { status } = await readJson(
+      await callSarvam(`/doc-ai/v1/job/${job}/status`, null, 10_000, signal),
+    );
+    if (status === "failed" || status === "rejected") return "";
+    if (status !== "completed" && status !== "partially_completed") continue;
+
+    const { documents } = (await readJson(
+      await callSarvam(`/doc-ai/v1/job/${job}/results`, null, 10_000, signal),
+    )) as {
+      documents?: { pages?: { blocks?: { text?: string }[] }[] }[];
+    };
+    return (documents ?? [])
+      .flatMap(({ pages }) => pages ?? [])
+      .flatMap(({ blocks }) => blocks ?? [])
+      .map(({ text }) => text ?? "")
+      .join(". ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+  throw new Error("Document AI took too long");
 }
 
 /** Asks Sarvam Prism a yes or no question about `state`. */

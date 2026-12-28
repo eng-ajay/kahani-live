@@ -141,6 +141,21 @@ export type Line = {
 };
 export type HistoryLine = { who: Character | "you"; text: string };
 
+/** The largest photo or PDF the player can show. */
+export const MAX_PAPER_BYTES = 4_000_000;
+
+/** Tomorrow's front page about the case. */
+export type Newspaper = {
+  headline: string;
+  subhead: string;
+  story: string[];
+  quote: string;
+  quote_by: string;
+  brief_title: string;
+  brief: string;
+  advert: string;
+};
+
 export type TurnRequest = {
   language: Language;
   history: HistoryLine[];

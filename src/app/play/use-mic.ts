@@ -34,6 +34,8 @@ export function useMic(
   const [level, setLevel] = useState(0);
   const [on, setOn] = useState(false);
   const session = useRef<Session | null>(null);
+  // Opening takes a while. Closing, or opening again, makes the older one stale.
+  const opening = useRef(0);
   const latest = useRef({ mode, ...handlers });
 
   useEffect(() => {
@@ -45,6 +47,7 @@ export function useMic(
   });
 
   const close = useCallback(() => {
+    opening.current++;
     const current = session.current;
     if (!current) return;
     session.current = null;
@@ -60,6 +63,7 @@ export function useMic(
   /** Throws when the browser or the player refuses the mic. */
   async function open() {
     if (session.current) return;
+    const mine = ++opening.current;
     const stream = await navigator.mediaDevices.getUserMedia({
       audio: {
         echoCancellation: true,
@@ -73,6 +77,11 @@ export function useMic(
     );
     await context.audioWorklet.addModule(url);
     URL.revokeObjectURL(url);
+    if (mine !== opening.current) {
+      void context.close();
+      stream.getTracks().forEach((track) => track.stop());
+      return;
+    }
 
     const source = context.createMediaStreamSource(stream);
     const tap = new AudioWorkletNode(context, "tap", { numberOfOutputs: 0 });

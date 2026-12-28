@@ -6,9 +6,11 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "setup:newsroom": "node --env-file=.env.local scripts/setup-newsroom.mjs"
   },
   "dependencies": {
+    "@sarvam/voice-agents-sdk": "^0.0.42",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1"

@@ -21,11 +21,27 @@ Mic → Saaras (saaras:v4) → Story director (sarvam-105b-conversations) → Bu
 3. **Perform**: every character has their own Bulbul v4 Pro voice, and each line carries an emotion tag.
 4. **Branch**: clues, the arrest and the four endings are decided in our code, not by the model.
 
+## All 11 Sarvam products, and what each one does here
+
+| Product | In the game | Code |
+|---------|-------------|------|
+| Saaras | Hears the detective, hands-free, in 11 languages | `transcribe` in `src/lib/sarvam.ts` |
+| Sarvam 105B | Plays the characters and directs the scene | `src/lib/director.ts` |
+| Token Factory | Serves 105B, with Gemma 4 as the backup | `chatJson` in `src/lib/sarvam.ts` |
+| Sarvam Prism | Decides fast: is this an accusation? Did you say yes to the arrest? | `decide` in `src/lib/sarvam.ts` |
+| Bulbul | Gives each character a voice and emotions, streamed | `src/app/api/tts/route.ts` |
+| Mayura / Sarvam Translate | Subtitles in any of the 11 languages | `src/app/api/translate/route.ts` |
+| Dictate | "Take a note": your spoken note as clean text, names spelled right | `src/app/api/note/route.ts` |
+| Document AI | "Show a paper": photograph a ticket, and the characters react to it | `readPaper` in `src/lib/sarvam.ts` |
+| Voice Agents | "Call the control room": phone Savita for one hint | `src/app/play/control-room.ts` |
+| Cowork | A reporter agent writes tomorrow's front page about your case | `src/lib/newsroom.ts`, `scripts/setup-newsroom.mjs` |
+| Content Studio | Dubs the trailer, with the voices kept | `scripts/dub-trailer.mjs`, `public/trailer/` |
+
 ## The story: The last local to Virar
 
 A red bag vanishes on the last Mumbai local of the night. You are the detective. Inspector Rao is on the case with you, and there are two suspects to question: Meera and Chotu. Each question moves the train one stop, so you have 12 before Virar. Find two clues, then name the thief.
 
-You can play in Hindi, English, Tamil, Telugu, Bengali, Marathi, Gujarati, Kannada, Malayalam, Punjabi or Odia, with English subtitles.
+You can play in Hindi, English, Tamil, Telugu, Bengali, Marathi, Gujarati, Kannada, Malayalam, Punjabi or Odia, with subtitles in any of them.
 
 | Path | What it does |
 |------|--------------|
@@ -37,13 +53,14 @@ You can play in Hindi, English, Tamil, Telugu, Bengali, Marathi, Gujarati, Kanna
 | `src/lib/story.ts` | Cast, voices, stations and shared types |
 | `src/lib/sarvam.ts` | All Sarvam API calls |
 
-Stack: Next.js (App Router, TypeScript, Tailwind), Supabase (optional), deployed on Vercel.
+Stack: Next.js (App Router, TypeScript, Tailwind), deployed on Vercel.
 
 ## Run locally
 
 ```bash
 cp .env.example .env.local   # add SARVAM_API_KEY
 npm install
+npm run setup:newsroom      # prints SARVAM_NEWSROOM_AGENT_ID for .env.local
 npm run dev                  # http://localhost:3000
 ```
 
