@@ -1094,10 +1094,29 @@ a:is(.main-button, .hud-button):active {
     4px 4px;
   opacity: 0.32;
 }
+/* Orange that melts into soft blue, as at the top of sarvam.ai. */
+.sarvam-badge {
+  background: linear-gradient(100deg, #fa7610 20%, #fcb98a 50%, #c5d1ff 74%) 0
+    0 / 130% 100%;
+  color: #1a1440;
+  box-shadow: 0 12px 44px -10px rgb(250 118 16 / 0.6);
+  transition: background-position 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.sarvam-badge:hover {
+  background-position: 100% 0;
+}
+
+/* On a low window all three clues fit only without their text. */
+@media (max-height: 800px) {
+  .clue-detail {
+    display: none;
+  }
+}
 .paper-stamp {
   position: absolute;
+  /* The faces are in the upper half of every photo. */
   right: 3%;
-  top: 6%;
+  bottom: 6%;
   padding: 0.3em 0.55em 0.2em;
   border: 4px solid currentColor;
   border-radius: 6px;

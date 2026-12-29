@@ -125,7 +125,7 @@ export function Evidence({
                   <span className="block text-sm leading-tight font-semibold lg:text-base lg:leading-tight">
                     {CLUE_TEXT[clue].title}
                   </span>
-                  <span className="mt-0.5 hidden text-sm leading-snug text-print/75 lg:block">
+                  <span className="clue-detail mt-0.5 hidden text-sm leading-snug text-print/75 lg:block">
                     {CLUE_TEXT[clue].detail}
                   </span>
                 </span>

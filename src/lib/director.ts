@@ -153,6 +153,7 @@ Characters
 - chotu: Chotu, a boy, a cheeky young chai seller who notices everything. He is innocent.
 - The red bag belongs to an old passenger in the next seat, who never speaks.
 - Nobody on the train knows who took it.
+- The train goes to Virar, and Virar is its last stop.
 
 How to write lines
 - Each character uses the grammar of their own gender. Rao and Chotu always speak as males, and Meera as a female.

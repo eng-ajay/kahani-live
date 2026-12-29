@@ -115,7 +115,7 @@ export default function Home() {
                 </li>
               ))}
             </ul>
-            <PoweredBy className="max-sm:ml-auto max-sm:px-3 max-sm:text-base" />
+            <PoweredBy className="ml-auto sm:hidden" />
           </nav>
 
           <main
@@ -154,6 +154,11 @@ export default function Home() {
             </div>
             <p className="mt-4 text-soft">Free, in your browser. No sign-up.</p>
           </main>
+          <div
+            className={`${WIDE} pointer-events-none absolute inset-x-0 bottom-6 flex justify-end max-sm:hidden lg:bottom-8`}
+          >
+            <PoweredBy large className="pointer-events-auto" />
+          </div>
         </div>
 
         <section className="py-20 lg:py-32">
@@ -253,7 +258,7 @@ export default function Home() {
                 <div className="relative order-1 min-h-72 overflow-hidden sm:order-2">
                   <Image
                     src="/scene/meera.webp"
-                    alt="Meera, caught in a lie, with a red thread on her dupatta"
+                    alt="Meera, with a red thread on her dupatta"
                     width={760}
                     height={844}
                     unoptimized
@@ -341,16 +346,16 @@ export default function Home() {
               <Image
                 src="/demo/front-page-hi.jpg"
                 alt="The front page in Hindi"
-                width={1283}
-                height={795}
+                width={1282}
+                height={850}
                 unoptimized
                 className="paper drift absolute top-0 left-0 w-[92%] -rotate-4"
               />
               <Image
                 src="/demo/front-page-en.jpg"
-                alt="The front page in English: Six Stops, One Red Bag: Meera Confesses"
-                width={1283}
-                height={795}
+                alt="The front page in English: Detective Out Of Stations, Red Bag Rides To Virar"
+                width={1282}
+                height={850}
                 unoptimized
                 className="paper relative w-full rotate-1"
               />
