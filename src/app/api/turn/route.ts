@@ -6,7 +6,13 @@ import {
   playEnding,
   playOpening,
 } from "@/lib/director";
-import { LANGUAGES, SarvamError, readPaper, transcribe } from "@/lib/sarvam";
+import {
+  LANGUAGES,
+  SarvamError,
+  readPaper,
+  transcribe,
+  transcribeAny,
+} from "@/lib/sarvam";
 import {
   CHARACTERS,
   CLUES,
@@ -75,13 +81,15 @@ function parseTurn(raw: FormDataEntryValue | null): TurnRequest | string {
 }
 
 async function play(
-  { language, history, clues, asked, action }: TurnRequest,
+  { language: current, history, clues, asked, action }: TurnRequest,
   audio: Blob | null,
   paper: File | null,
   signal: AbortSignal,
 ): Promise<TurnResponse> {
+  let language = current;
   const turn: TurnResponse = {
     heard: "",
+    language,
     lines: [],
     clues: [],
     accuses: null,
@@ -106,7 +114,12 @@ async function play(
   if (action.type === "accuse") return arrest(action.suspect);
 
   let heard = (action.text ?? "").trim();
-  if (audio) heard = await transcribe(audio, language, signal);
+  if (audio && action.confirming)
+    heard = await transcribe(audio, language, signal);
+  else if (audio) {
+    ({ text: heard, language } = await transcribeAny(audio, current, signal));
+    turn.language = language;
+  }
   if (paper) {
     const words = await readPaper(paper, language, signal);
     heard = words && `Look at this paper. It says: ${words.slice(0, 350)}`;
@@ -145,6 +158,7 @@ async function play(
   );
   return {
     heard,
+    language,
     lines: [...reply.lines, ...last],
     clues: reply.clues,
     accuses: null,
@@ -180,7 +194,7 @@ export async function POST(request: Request) {
       "turn",
       JSON.stringify({
         ms: Math.round(performance.now() - started),
-        language: turn.language,
+        language: reply.language,
         action: turn.action.type,
         lines: reply.lines.map((line) => `${line.character}:${line.emotion}`),
         // What people say stays out of the log unless we ask for it.

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { Figure, type Mood, type Person } from "@/components/figures";
 import type { Language } from "@/lib/sarvam";
-import type { Ending, Newspaper } from "@/lib/story";
+import { LANGUAGE_NAMES, type Ending, type Newspaper } from "@/lib/story";
 
 type Pose = { id: Person; mood: Mood; x: number; y: number; size: number };
 
@@ -80,6 +80,8 @@ function Photo({ ending }: { ending: Ending }) {
 export function FrontPage({
   paper,
   language,
+  state,
+  onLanguage,
   ending,
   stamp,
   open,
@@ -88,6 +90,9 @@ export function FrontPage({
 }: {
   paper: Newspaper;
   language: Language;
+  /** The reporter writes it in another language, or could not. */
+  state: "" | "writing" | "failed";
+  onLanguage: (language: Language) => void;
   ending: Ending;
   /** What the rubber stamp says. */
   stamp: string;
@@ -176,6 +181,27 @@ export function FrontPage({
       </div>
 
       <div className="stall-bar">
+        <label className="flex min-h-12 items-center gap-3 font-medium text-white">
+          <span role="status">
+            {state === "writing"
+              ? "Writing it again…"
+              : state === "failed"
+                ? "That did not work. Try again"
+                : "Read it in"}
+          </span>
+          <select
+            value={language}
+            disabled={state === "writing"}
+            onChange={(event) => onLanguage(event.target.value as Language)}
+            className="min-h-12 rounded-md border border-white/60 bg-sheet px-3 text-lg text-ink"
+          >
+            {Object.entries(LANGUAGE_NAMES).map(([code, name]) => (
+              <option key={code} value={code}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
         <button
           type="button"
           onClick={onAgain}

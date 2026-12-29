@@ -267,6 +267,8 @@ export type TurnRequest = {
 export type TurnResponse = {
   /** What the player said. Empty when Saaras heard nothing. */
   heard: string;
+  /** The language of the player's words, and of the lines. */
+  language: Language;
   lines: Line[];
   /** Clues found in this turn. */
   clues: Clue[];

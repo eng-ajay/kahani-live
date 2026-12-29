@@ -103,7 +103,7 @@ const CLUE_WORDS: Record<Clue, RegExp> = {
 
 const ENDING_SCENES: Record<Ending, string> = {
   solved:
-    "The detective accuses meera and has proof. Rao agrees with the detective and arrests her. He puts the proof the detective found to her in his own words, with every fact kept right, and nothing else as proof. In lines, meera denies it to the end. Then she breaks down. In confession she stops denying it and says the opposite of all her earlier lines. It is one speech in three short sentences: 'Yes, I took the red bag.' Then one sad, human reason: she saw the money in it, and she owes three months of rent. Then she is sorry for the old man. She does not talk about tickets, threads, chai or stations.",
+    "The detective accuses meera and has proof. Rao is on the detective's side. He speaks only to meera, to nobody else, and he arrests her himself. He puts the proof the detective found to her in his own words, with every fact kept right, and nothing else as proof. In lines, meera denies it to the end. Then she breaks down. In confession she stops denying it and says the opposite of all her earlier lines. It is one speech in three short sentences: 'Yes, I took the red bag.' Then one sad, human reason: she saw the money in it, and she owes three months of rent. Then she is sorry for the old man. She does not talk about tickets, threads, chai or stations.",
   no_proof:
     "The detective accuses meera without enough proof. Meera denies it. Rao says he cannot arrest anyone without proof, and she walks away free.",
   wrong_person:
@@ -136,7 +136,7 @@ How to write lines
 - Characters talk out loud to the people around them. They never speak their thoughts. They call themselves I, never by their own name, and a line never starts with the name of its speaker.
 - Nobody has seen the bag since it vanished. Do not invent evidence, such as cameras or witnesses.
 - Short spoken lines, each under 90 characters. People on a train talk in short bursts. They never explain.
-- Language: ${languageRule}
+- Language: ${languageRule} The detective can change the language in the middle of the scene. Never go on in the language of earlier lines.
 - Spell the names exactly like this: ${cast}.
 - emotion: calm for most lines. Real people sound normal most of the time.
 - Pick another emotion only when something just happened that causes it: fear when meera is caught in a lie, angry when someone is insulted, happy when chotu jokes. Use whisper only for a secret, and shout almost never.

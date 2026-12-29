@@ -1,14 +1,16 @@
 import Image from "next/image";
 import { Figure, type Person } from "@/components/figures";
 import type { Language } from "@/lib/sarvam";
-import { CAST, type Line } from "@/lib/story";
+import { CAST, LANGUAGE_NAMES, type Line } from "@/lib/story";
 import { Subtitle } from "./subtitle";
 
 export type Entry =
   | { id: number; you: string; savitaHears?: boolean; picture?: string }
   | { id: number; savita: string }
   | { id: number; note: string }
-  | ({ id: number } & Line);
+  /** From here on they speak this language. */
+  | { id: number; now: Language }
+  | ({ id: number; language: Language } & Line);
 
 const PEOPLE: Person[] = ["rao", "meera", "chotu", "savita"];
 const COLOUR: Record<Person, string> = {
@@ -53,16 +55,25 @@ export function Portrait({ of }: { of: Person }) {
 
 export function ScriptLine({
   entry,
-  spokenIn,
   subtitles,
   current,
 }: {
   entry: Entry;
-  spokenIn: Language;
   subtitles: Language | "off";
   /** Someone says this line right now. */
   current: boolean;
 }) {
+  if ("now" in entry)
+    return (
+      <li className="flex items-center gap-3 text-soft before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
+        <span>
+          Now in{" "}
+          <strong className="font-semibold text-ink">
+            {LANGUAGE_NAMES[entry.now]}
+          </strong>
+        </span>
+      </li>
+    );
   if ("you" in entry)
     return (
       <li className="ml-auto max-w-[85%] rounded-md bg-ink px-4 py-2 text-lg leading-snug text-paper">
@@ -110,8 +121,12 @@ export function ScriptLine({
         </p>
         {"character" in entry &&
           subtitles !== "off" &&
-          subtitles !== spokenIn && (
-            <Subtitle line={entry} spoken={spokenIn} language={subtitles} />
+          subtitles !== entry.language && (
+            <Subtitle
+              line={entry}
+              spoken={entry.language}
+              language={subtitles}
+            />
           )}
       </div>
     </li>

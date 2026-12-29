@@ -105,6 +105,10 @@ export function Player() {
     null,
   );
   const [paperOpen, setPaperOpen] = useState(false);
+  /** The newspaper can be read in any language, whatever they spoke. */
+  const [paperLanguage, setPaperLanguage] = useState<Language>("hi-IN");
+  const [paperState, setPaperState] = useState<"" | "writing" | "failed">("");
+  const editions = useRef(new Map<Language, Newspaper>());
   /** The player pressed "Name the thief" or "Show a paper", and picks one. */
   const [picking, setPicking] = useState<"thief" | "paper" | null>(null);
   /** A clue from the last answer. The sign in the train tells it. */
@@ -240,20 +244,35 @@ export function Player() {
   }
 
   function addEntry(
-    entry: { you: string; picture?: string } | { note: string } | Line,
+    entry:
+      | { you: string; picture?: string }
+      | { note: string }
+      | { now: Language }
+      | (Line & { language: Language }),
   ) {
     const id = nextId.current++;
     setEntries((before) => [...before, { id, ...entry }]);
   }
 
-  async function perform(lines: Line[], signal: AbortSignal) {
+  /** The story goes on, in another language. */
+  function changeLanguage(next: Language) {
+    if (next === language) return;
+    setLanguage(next);
+    addEntry({ now: next });
+  }
+
+  async function perform(
+    lines: Line[],
+    language: Language,
+    signal: AbortSignal,
+  ) {
     // Load every voice now, so there is no gap between lines.
     const clips: Voice[] = [];
     for (const line of lines)
       clips.push(new Voice(line, language, signal, clips.at(-1)));
     for (const [index, line] of lines.entries()) {
       const loaded = await clips[index].ready;
-      addEntry(line);
+      addEntry({ ...line, language });
       // When the player interrupts, the rest is shown but not spoken.
       if (signal.aborted) continue;
       setPhase("speaking");
@@ -323,6 +342,7 @@ export function Player() {
         );
         return;
       }
+      changeLanguage(reply.language);
       if (clip) addEntry({ you: reply.heard });
       story.current.history.push({ who: "you", text: reply.heard });
       // A paper is free: the train does not move.
@@ -344,9 +364,9 @@ export function Player() {
     const found = story.current.clues;
     setEnding(reply.ending);
     setSuspect(reply.accuses);
-    if (reply.ending) void readNewspaper(reply.ending, signal);
+    if (reply.ending) void readNewspaper(reply.ending, reply.language, signal);
 
-    playing.current = perform(reply.lines, signal);
+    playing.current = perform(reply.lines, reply.language, signal);
     await playing.current;
     setClues(found);
     if (signal.aborted) return;
@@ -385,32 +405,67 @@ export function Player() {
     void takeTurn({ type: "start" });
   }
 
+  async function orderNewspaper(
+    ending: Ending,
+    language: Language,
+    signal: AbortSignal,
+  ): Promise<Newspaper> {
+    const response = await fetch("/api/newspaper", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        language: LANGUAGE_NAMES[language],
+        outcome: `${ENDINGS[ending].title}. ${ENDINGS[ending].detail}`,
+        stops: story.current.asked,
+        clues: story.current.clues.map((clue) => CLUE_TEXT[clue].detail),
+        // The reporter takes at most 100 lines.
+        lines: story.current.history.slice(-100).map(({ who, text }) => ({
+          who: who === "you" ? "Detective" : CAST[who].name,
+          text: spoken(text),
+        })),
+      }),
+      signal,
+    });
+    if (!response.ok) throw new Error(`Newspaper: ${response.status}`);
+    const paper: Newspaper = await response.json();
+    editions.current.set(language, paper);
+    return paper;
+  }
+
   /** The reporter starts while the ending still plays, so the wait is short. */
-  async function readNewspaper(ending: Ending, signal: AbortSignal) {
+  async function readNewspaper(
+    ending: Ending,
+    language: Language,
+    signal: AbortSignal,
+  ) {
+    editions.current.clear();
+    setPaperState("");
     setNewspaper("writing");
     try {
-      const response = await fetch("/api/newspaper", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          language: LANGUAGE_NAMES[language],
-          outcome: `${ENDINGS[ending].title}. ${ENDINGS[ending].detail}`,
-          stops: story.current.asked,
-          clues: story.current.clues.map((clue) => CLUE_TEXT[clue].detail),
-          // The reporter takes at most 100 lines.
-          lines: story.current.history.slice(-100).map(({ who, text }) => ({
-            who: who === "you" ? "Detective" : CAST[who].name,
-            text: spoken(text),
-          })),
-        }),
-        signal,
-      });
-      if (!response.ok) throw new Error(`Newspaper: ${response.status}`);
-      setNewspaper(await response.json());
+      setNewspaper(await orderNewspaper(ending, language, signal));
+      setPaperLanguage(language);
     } catch {
       if (signal.aborted) return;
       setNewspaper(null);
       setNotice("The morning paper did not arrive this time.");
+    }
+  }
+
+  /** The same case, in another language. */
+  async function readIn(next: Language) {
+    const signal = run.current?.signal;
+    if (!ending || !signal) return;
+    setPaperState("writing");
+    try {
+      const paper =
+        editions.current.get(next) ??
+        (await orderNewspaper(ending, next, signal));
+      if (signal.aborted) return;
+      setNewspaper(paper);
+      setPaperLanguage(next);
+      setPaperState("");
+    } catch {
+      if (!signal.aborted) setPaperState("failed");
     }
   }
 
@@ -686,7 +741,7 @@ export function Player() {
           />
         ) : (
           <section className="flex min-h-0 flex-col px-4 lg:px-0">
-            <div className="flex items-center justify-between gap-3 border-b border-line py-1 text-sm text-soft lg:pt-0">
+            <div className="flex items-center justify-between gap-2 border-b border-line py-1 sm:gap-3 text-sm text-soft lg:pt-0">
               <button
                 type="button"
                 aria-pressed={trainOn}
@@ -694,23 +749,33 @@ export function Player() {
                 className="flex min-h-11 items-center gap-2 rounded-sm hover:text-ink"
               >
                 <Icon name={trainOn ? "sound" : "soundOff"} />
-                Train sound
+                <span className="max-2xl:sr-only">Train sound</span>
               </button>
-              <label className="flex min-h-11 items-center gap-2">
+              <label className="flex min-h-11 items-center gap-1.5 sm:gap-2">
+                <span className="max-sm:sr-only">Speaking</span>
+                <Icon name="mic" className="size-5 sm:hidden" />
+                <select
+                  value={language}
+                  disabled={!canUseTools || noting}
+                  onChange={(event) =>
+                    changeLanguage(event.target.value as Language)
+                  }
+                  className="min-h-9 rounded-sm border border-line bg-sheet px-2 text-base text-ink max-sm:w-24 max-sm:px-1 enabled:hover:border-ink"
+                >
+                  <LanguageOptions />
+                </select>
+              </label>
+              <label className="flex min-h-11 items-center gap-1.5 sm:gap-2">
                 Subtitles
                 <select
                   value={subtitles}
                   onChange={(event) =>
                     setSubtitles(event.target.value as Language | "off")
                   }
-                  className="min-h-9 rounded-sm border border-line bg-sheet px-2 text-base text-ink hover:border-ink"
+                  className="min-h-9 rounded-sm border border-line bg-sheet px-2 text-base text-ink hover:border-ink max-sm:w-24 max-sm:px-1"
                 >
                   <option value="off">Off</option>
-                  {Object.entries(LANGUAGE_NAMES).map(([code, name]) => (
-                    <option key={code} value={code}>
-                      {name}
-                    </option>
-                  ))}
+                  <LanguageOptions />
                 </select>
               </label>
             </div>
@@ -724,7 +789,6 @@ export function Player() {
                 <ScriptLine
                   key={entry.id}
                   entry={entry}
-                  spokenIn={language}
                   subtitles={subtitles}
                   current={entry === last && speaker !== null}
                 />
@@ -1019,7 +1083,9 @@ export function Player() {
       {paperIsOut && ending && (
         <FrontPage
           paper={newspaper}
-          language={language}
+          language={paperLanguage}
+          state={paperState}
+          onLanguage={readIn}
           ending={ending}
           stamp={ENDINGS[ending].title}
           open={paperOpen}
@@ -1029,6 +1095,14 @@ export function Player() {
       )}
     </main>
   );
+}
+
+function LanguageOptions() {
+  return Object.entries(LANGUAGE_NAMES).map(([code, name]) => (
+    <option key={code} value={code}>
+      {name}
+    </option>
+  ));
 }
 
 function MainButton(props: React.ComponentProps<"button">) {
@@ -1127,7 +1201,7 @@ function Setup(props: {
       </div>
       <fieldset disabled={props.loading}>
         <legend className="mb-3 font-semibold">
-          Which language will you speak?
+          Which language will you start in?
         </legend>
         <div className="flex flex-wrap gap-2">
           {Object.entries(LANGUAGE_NAMES).map(([code, name]) => (
@@ -1146,6 +1220,9 @@ function Setup(props: {
             </label>
           ))}
         </div>
+        <p className="mt-3 text-soft">
+          Change it any time. Talk in another language, and they answer in it.
+        </p>
       </fieldset>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
         <MainButton onClick={props.onBegin} disabled={props.loading}>

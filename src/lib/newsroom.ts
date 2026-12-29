@@ -30,7 +30,10 @@ async function cowork(path: string, body: object, signal: AbortSignal) {
 }
 
 /** Sent with every case, because the reporter mixed these up. */
-const FACTS = `Facts for every paper: the stolen bag is red. Meera's dupatta is yellow, and only the thread on it is red. The advert is a plain joke that a reader gets at once: Chotu sells chai, or somebody on the train sells an ordinary thing. It never sells a clue, the bag or Meera's clothes.
+const facts = (
+  language: string,
+) => `Facts for every paper: the stolen bag is red. Meera's dupatta is yellow, and only the thread on it is red. The advert is a plain joke that a reader gets at once: Chotu sells chai, or somebody on the train sells an ordinary thing. It never sells a clue, the bag or Meera's clothes.
+The people in the game may speak other languages. The whole paper is in ${language}, so translate every quote and every name into ${language} too.
 
 The finished game:
 `;
@@ -56,7 +59,9 @@ export async function writeNewspaper(
       message: {
         id: crypto.randomUUID(),
         role: "user",
-        parts: [{ type: "text", text: FACTS + JSON.stringify(notes) }],
+        parts: [
+          { type: "text", text: facts(notes.language) + JSON.stringify(notes) },
+        ],
       },
     },
     signal,
