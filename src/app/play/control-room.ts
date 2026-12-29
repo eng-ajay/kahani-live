@@ -31,6 +31,8 @@ export async function callControlRoom(
   language: Language,
   signal: AbortSignal,
   onLine: (who: "you" | "savita", text: string) => void,
+  /** Tells when her voice starts and stops. */
+  onTalk: (talking: boolean) => void,
 ): Promise<void> {
   // Loaded on the first call only. Most games never need it.
   const {
@@ -64,6 +66,10 @@ export async function callControlRoom(
   /** The SDK does not tell us when the mic is ready, blocked, or late. */
   class Phone extends BrowserAudioInterface {
     talksUntil = 0;
+    private speaker = new AudioContext({ sampleRate: SAMPLE_RATE });
+    private volume = this.newVolume();
+    private endsAt = 0;
+    private quiet?: ReturnType<typeof setTimeout>;
 
     async start(...args: Parameters<AsyncAudioInterface["start"]>) {
       try {
@@ -75,15 +81,57 @@ export async function callControlRoom(
       if (over) await this.stop(); // The mic opened after the call was over.
     }
 
-    async output(audio: Uint8Array, rate?: number) {
-      const ms = (audio.length / 2 / SAMPLE_RATE) * 1000;
-      this.talksUntil = Math.max(Date.now(), this.talksUntil) + ms;
-      await super.output(audio, rate);
+    /**
+     * The SDK changes the sample rate of every small chunk on its own, which
+     * clicks at each joint. Here the browser does it once, for the whole voice.
+     */
+    async output(audio: Uint8Array) {
+      if (over || audio.length < 2) return;
+      const { speaker } = this;
+      if (speaker.state === "suspended") await speaker.resume();
+      const view = new DataView(audio.buffer, audio.byteOffset);
+      const buffer = speaker.createBuffer(1, audio.length >> 1, SAMPLE_RATE);
+      const samples = buffer.getChannelData(0);
+      for (let i = 0; i < samples.length; i++)
+        samples[i] = view.getInt16(i * 2, true) / 32768;
+      const source = speaker.createBufferSource();
+      source.buffer = buffer;
+      source.connect(this.volume);
+      if (this.endsAt < speaker.currentTime)
+        // Her voice stops for 0.3 s after the first chunk, and then arrives a
+        // little slower than she talks. This head start hides both.
+        this.endsAt =
+          Math.ceil((speaker.currentTime + 0.6) * SAMPLE_RATE) / SAMPLE_RATE;
+      source.start(this.endsAt);
+      this.endsAt += buffer.duration;
+
+      const ms = (this.endsAt - speaker.currentTime) * 1000;
+      this.talksUntil = Date.now() + ms;
+      onTalk(true);
+      clearTimeout(this.quiet);
+      this.quiet = setTimeout(() => onTalk(false), ms);
     }
 
     interrupt() {
+      // Fades out, because a sudden stop clicks too.
+      this.volume.gain.setTargetAtTime(0, this.speaker.currentTime, 0.008);
+      this.volume = this.newVolume();
+      this.endsAt = 0;
       this.talksUntil = 0;
-      super.interrupt();
+      clearTimeout(this.quiet);
+      onTalk(false);
+    }
+
+    async stop() {
+      await super.stop();
+      await wait(50); // The fade needs a moment.
+      await this.speaker.close().catch(() => {}); // Closed already.
+    }
+
+    private newVolume() {
+      const volume = this.speaker.createGain();
+      volume.connect(this.speaker.destination);
+      return volume;
     }
   }
 

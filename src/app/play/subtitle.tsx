@@ -76,5 +76,5 @@ export function Subtitle({
   }, [line, spoken, language, english]);
 
   const text = english || (result.language === language ? result.text : "");
-  return <p className="min-h-6 text-dim">{text}</p>;
+  return <p className="mt-0.5 min-h-6 leading-snug text-soft">{text}</p>;
 }

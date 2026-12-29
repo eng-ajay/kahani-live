@@ -1,179 +1,111 @@
-"use client";
-
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { ViewTransition } from "react";
+import { LedSign } from "@/components/sign";
+import { NameStrip, OPENING_MOODS, Stage } from "@/components/stage";
 
-type Line = {
-  character: string;
-  speaker: string;
-  emotion?: string;
-  text: string;
-};
-
-// Checkpoint 2 demo scene. Rao and Meera sound the same as in /play.
-const SCENE: Line[] = [
+const STEPS = [
   {
-    character: "Narrator",
-    speaker: "ashok_hi_character",
-    text: "रात के बारह बजे, मुंबई लोकल का आख़िरी डिब्बा। सब सो रहे थे... सिवाय एक के।",
+    hindi: "बोलिए",
+    text: "Ask anyone anything, out loud, in any of 11 languages. Interrupt them if they lie.",
   },
   {
-    character: "Inspector Rao",
-    speaker: "mukul_hi_suspense",
-    emotion: "angry",
-    text: "रुको! तुम कल रात कहाँ थे? सच बताओ!",
+    hindi: "सुनिए",
+    text: "Rao, Meera and Chotu each answer in a voice of their own, with feeling.",
   },
   {
-    character: "Meera",
-    speaker: "simran_hi_conversation",
-    emotion: "fear",
-    text: "[SIGH] मैं... मैं तो घर पे थी, इंस्पेक्टर साहब।",
-  },
-  {
-    character: "Inspector Rao",
-    speaker: "mukul_hi_suspense",
-    emotion: "whisper",
-    text: "तो फिर ये फटा हुआ टिकट तुम्हारी जेब में कैसे आया?",
+    hindi: "चुनिए",
+    text: "What you say decides who is arrested, and what tomorrow's newspaper prints.",
   },
 ];
 
 export default function Home() {
-  const [lines, setLines] = useState(SCENE);
-  const [playing, setPlaying] = useState<number | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [ms, setMs] = useState<Record<number, number>>({});
-  const stop = useRef(false);
-
-  async function speak(i: number) {
-    const line = lines[i];
-    const t0 = performance.now();
-    const res = await fetch("/api/tts", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        text: line.text,
-        speaker: line.speaker,
-        language: "hi-IN",
-        emotion: line.emotion,
-      }),
-    });
-    if (!res.ok) throw new Error((await res.json()).error ?? res.statusText);
-    const blob = await res.blob();
-    setMs((m) => ({ ...m, [i]: Math.round(performance.now() - t0) }));
-    const audio = new Audio(URL.createObjectURL(blob));
-    await new Promise<void>((resolve, reject) => {
-      audio.onended = () => resolve();
-      audio.onerror = () => reject(new Error("Audio playback failed"));
-      audio.play().catch(reject);
-    });
-  }
-
-  async function playAll(from = 0, only = false) {
-    setError(null);
-    stop.current = false;
-    try {
-      for (let i = from; i < lines.length; i++) {
-        if (stop.current) break;
-        setPlaying(i);
-        await speak(i);
-        if (only) break;
-      }
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setPlaying(null);
-    }
-  }
-
   return (
-    <main className="min-h-screen bg-zinc-950 text-zinc-100 px-6 py-12">
-      <div className="mx-auto max-w-2xl">
-        <p className="text-sm uppercase tracking-widest text-amber-400">
-          Kahani Live · Episode 1
-        </p>
-        <h1 className="mt-2 text-4xl font-bold">Mumbai Local Mystery</h1>
-        <p className="mt-2 text-zinc-400">
-          A live audio drama in Indian languages. Voices by Sarvam Bulbul v4 Pro.
-        </p>
+    <div className="mx-auto flex min-h-dvh w-full max-w-[110rem] flex-col px-4 sm:px-8">
+      <div className="flex pt-5">
+        <LedSign
+          words={[
+            "शेवटची लोकल: विरार",
+            "Last local: Virar",
+            "फलाट क्रमांक ४",
+            "Platform 4",
+          ]}
+        />
+      </div>
 
-        <div className="mt-8 flex gap-3">
-          <button
-            onClick={() => playAll()}
-            disabled={playing !== null}
-            className="rounded-full bg-amber-400 px-6 py-3 font-semibold text-black disabled:opacity-50"
-          >
-            {playing !== null ? "Playing…" : "▶ Play scene"}
-          </button>
-          {playing !== null && (
-            <button
-              onClick={() => (stop.current = true)}
-              className="rounded-full border border-zinc-700 px-6 py-3"
+      <main className="grid flex-1 items-center gap-10 py-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-14">
+        <header>
+          <h1>
+            <span
+              lang="hi"
+              className="block pt-[0.12em] font-display text-[clamp(5rem,11.5vw,11rem)] leading-[0.95]"
             >
-              Stop
-            </button>
-          )}
-          {playing === null && (
-            <Link
-              href="/play"
-              className="rounded-full border border-zinc-700 px-6 py-3"
-            >
-              Play live game
-            </Link>
-          )}
-        </div>
+              कहानी
+            </span>
+            <span className="ml-1 block font-press text-[clamp(2.4rem,4.6vw,4.4rem)] leading-none text-red italic">
+              Live
+            </span>
+          </h1>
+          <p lang="hi" className="mt-7 text-3xl leading-snug xl:text-4xl">
+            सिर्फ़ सुनिए मत। <span className="text-red">बोलिए।</span>
+          </p>
+          <p className="mt-4 max-w-[44ch] text-lg leading-relaxed text-soft">
+            Audio dramas you talk to. You speak, the characters answer in their
+            own voices, and the story turns on what you say.
+          </p>
+        </header>
 
-        {error && (
-          <p className="mt-4 rounded bg-red-950 p-3 text-red-300">{error}</p>
-        )}
+        <Link
+          href="/play"
+          className="group block overflow-hidden rounded-md border border-ink bg-sheet"
+        >
+          <div className="stage-box aspect-[16/9] w-full overflow-hidden bg-leaf lg:max-h-[calc(100dvh-27rem)]">
+            <ViewTransition name="carriage" share="carriage" default="none">
+              <Stage
+                moods={OPENING_MOODS}
+                label="Inspector Rao, Meera and Chotu in the last coach of a night train"
+              />
+            </ViewTransition>
+          </div>
+          <NameStrip />
+          <div className="p-5 sm:px-7 sm:py-5">
+            <h2 className="font-display text-4xl leading-tight xl:text-5xl">
+              The last local to Virar
+            </h2>
+            <div className="mt-2 flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
+              <p className="max-w-[46ch] text-lg leading-snug text-soft">
+                A red bag has vanished on the last train of the night. Somebody
+                in this coach took it, and you have twelve stops to find out
+                who.
+              </p>
+              <span className="flex min-h-12 items-center rounded-md bg-red px-6 text-lg font-semibold text-sheet transition-colors group-hover:bg-red-deep">
+                Step into the story
+              </span>
+            </div>
+          </div>
+        </Link>
+      </main>
 
-        <ol className="mt-8 space-y-4">
-          {lines.map((line, i) => (
-            <li
-              key={i}
-              className={`rounded-xl border p-4 transition ${
-                playing === i
-                  ? "border-amber-400 bg-zinc-900"
-                  : "border-zinc-800"
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2 text-sm">
-                <span className="font-semibold text-amber-300">
-                  {line.character}
-                  {line.emotion && (
-                    <span className="ml-2 rounded bg-zinc-800 px-2 py-0.5 text-xs text-zinc-300">
-                      {line.emotion}
-                    </span>
-                  )}
-                </span>
-                <span className="flex items-center gap-2 text-zinc-500">
-                  {ms[i] !== undefined && <span>{ms[i]} ms</span>}
-                  <input
-                    value={line.speaker}
-                    onChange={(e) =>
-                      setLines((ls) =>
-                        ls.map((l, j) =>
-                          j === i ? { ...l, speaker: e.target.value } : l,
-                        ),
-                      )
-                    }
-                    className="w-40 rounded bg-zinc-900 px-2 py-1 text-xs text-zinc-300"
-                    aria-label="Voice id"
-                  />
-                  <button
-                    onClick={() => playAll(i, true)}
-                    disabled={playing !== null}
-                    className="text-amber-400 disabled:opacity-40"
-                    aria-label="Play line"
-                  >
-                    ▶
-                  </button>
-                </span>
-              </div>
-              <p className="mt-2 text-lg">{line.text}</p>
+      <footer className="border-t border-ink py-4">
+        <ul className="grid gap-6 sm:grid-cols-3 lg:gap-14">
+          {STEPS.map((step) => (
+            <li key={step.hindi}>
+              <p lang="hi" className="font-display text-3xl leading-snug">
+                {step.hindi}
+              </p>
+              <p className="max-w-[40ch] leading-snug text-soft">{step.text}</p>
             </li>
           ))}
-        </ol>
-      </div>
-    </main>
+        </ul>
+        <p className="mt-3 flex flex-wrap justify-between gap-x-8 gap-y-2 text-sm text-soft">
+          <span>All voices are AI, made with Sarvam Bulbul.</span>
+          <Link
+            href="/lab"
+            className="underline decoration-line underline-offset-4 hover:text-ink hover:decoration-red"
+          >
+            Voice Lab: hear and test every voice
+          </Link>
+        </p>
+      </footer>
+    </div>
   );
 }
