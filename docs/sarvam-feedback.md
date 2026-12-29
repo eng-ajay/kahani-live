@@ -21,6 +21,7 @@ Notes for the Sarvam team, from building Kahani Live between Dec 25 and Dec 29, 
 ### Other points
 
 - **An emotion tag colours everything after it.** We close each tag after the first sentence, or the whole line sounds scared. This is not obvious from the guide.
+- **Lines with an emotion often sound less natural than calm ones.** This is by ear. One take is good, and the next one is stretched. So most lines in our game are calm, and an emotion is used only when something just happened.
 - **An unknown tag is read out loud.** An error, or silence, would be safer.
 - **Native voices with emotion are missing in some languages.** Every Tamil woman we tried (`nila`, `meenakshi`, `thenmozhi`) runs only on v4 Flash, so our Tamil Meera cannot sound scared. In Kannada, `chetan` was the only man we found on v4 Pro. For Gujarati we use a Hindi voice for the inspector.
 - **It is hard to see which voice runs on which model.** We found out from errors. A `models` field in the voice list would solve it.

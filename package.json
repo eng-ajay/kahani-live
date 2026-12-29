@@ -2,11 +2,26 @@
   "name": "kahani-live",
   "version": "0.1.0",
   "private": true,
+  "description": "Interactive audio drama in 11 Indian languages. You question the suspects out loud, and they answer in their own voices. Built on Sarvam AI.",
+  "keywords": [
+    "sarvam-ai",
+    "voice-ai",
+    "interactive-fiction",
+    "audio-drama",
+    "indian-languages",
+    "speech-to-text",
+    "text-to-speech",
+    "hinglish",
+    "nextjs"
+  ],
+  "license": "MIT",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "test": "node --test",
+    "check:languages": "node scripts/check-languages.mjs",
     "setup:newsroom": "node --env-file=.env.local scripts/setup-newsroom.mjs"
   },
   "dependencies": {
