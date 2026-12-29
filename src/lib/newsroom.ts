@@ -32,7 +32,7 @@ async function cowork(path: string, body: object, signal: AbortSignal) {
 /** Sent with every case, because the reporter mixed these up. */
 const facts = (
   language: string,
-) => `Facts for every paper: the stolen bag is red. Meera's dupatta is yellow, and only the thread on it is red. The advert is a plain joke that a reader gets at once: Chotu sells chai, or somebody on the train sells an ordinary thing. It never sells a clue, the bag or Meera's clothes.
+) => `Facts for every paper: the stolen bag is red. Meera's dupatta is yellow, and only the thread on it is red. The train goes to Virar, and Virar is its last stop. The advert is a plain joke that a reader gets at once: Chotu sells chai, or somebody on the train sells an ordinary thing. It never sells a clue, the bag or Meera's clothes.
 The people in the game may speak other languages. The whole paper is in ${language}, so translate every quote and every name into ${language} too.
 
 The finished game:

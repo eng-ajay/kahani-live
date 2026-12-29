@@ -43,7 +43,7 @@ export function DemoVideo() {
         >
           <span className="flex items-center gap-3 rounded-md bg-board py-3 pr-6 pl-4 text-lg font-semibold text-paper sm:text-2xl">
             <Icon name="play" className="size-8 sm:size-10" />
-            Watch the demo, 2:49
+            Watch the demo, 2:53
           </span>
         </button>
       )}

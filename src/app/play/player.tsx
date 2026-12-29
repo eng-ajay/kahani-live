@@ -13,7 +13,6 @@ import type { Touched } from "@/components/coach/coach";
 import { CoachView, type Cover } from "@/components/coach/coach-view";
 import type { Mood } from "@/components/figures";
 import { Icon } from "@/components/icons";
-import { PoweredBy } from "@/components/powered-by";
 import { OPENING_MOODS } from "@/components/stage";
 import type { Language } from "@/lib/sarvam";
 import {
@@ -1503,13 +1502,10 @@ function Setup({
           ))}
         </ol>
         <Trailer silent={props.loading} />
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-          <PoweredBy />
-          <p className="min-w-0 flex-1 basis-56 text-sm text-soft">
-            Use headphones for the best sound. All voices are AI, made with
-            Sarvam Bulbul.
-          </p>
-        </div>
+        <p className="text-sm text-soft">
+          Use headphones for the best sound. All voices are AI, made with Sarvam
+          Bulbul.
+        </p>
       </section>
     </div>
   );
