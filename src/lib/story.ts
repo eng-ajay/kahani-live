@@ -258,6 +258,8 @@ export type TurnRequest = {
         text?: string;
         /** The arrest that the game is asking the player about. */
         confirming?: Suspect;
+        /** The clue that the paper in this turn belongs to. */
+        paperOf?: Clue;
       }
     | { type: "accuse"; suspect: Suspect };
 };

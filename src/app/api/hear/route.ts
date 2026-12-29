@@ -1,3 +1,4 @@
+import { isTooMany } from "@/lib/limit";
 import { LANGUAGES, transcribe, type Language } from "@/lib/sarvam";
 
 const MAX_AUDIO_BYTES = 4_000_000;
@@ -17,6 +18,9 @@ export async function POST(request: Request) {
       { error: `language must be one of: ${LANGUAGES.join(", ")}` },
       { status: 400 },
     );
+
+  if (isTooMany(request, "hear", 60, 10))
+    return Response.json({ error: "Too many lines" }, { status: 429 });
 
   try {
     return Response.json({

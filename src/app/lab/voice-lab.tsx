@@ -97,6 +97,7 @@ export function VoiceLab() {
     return () => {
       run.current?.abort();
       audio?.pause();
+      setState("idle");
     };
   }, []);
 

@@ -69,17 +69,25 @@ for (const { cast } of Object.values(LANGUAGE))
     .split(", ")
     .forEach((name, index) => NAMES[CHARACTERS[index]].push(name));
 
-/** Who a question starts with, as in "Chotu, what did you see?" */
+/** Words that can stand before the name of the person the player speaks to. */
+const CALLS =
+  /^(hey|hi|hello|ok|okay|so|and|now|tell|inspector|officer|sir|अरे|सुनो|और|इंस्पेक्टर|इन्स्पेक्टर|இன்ஸ்பெக்டர்|ఇన్‌స్పెక్టర్|ইন্সপেক্টর|ઇન્સ્પેક્ટર|ಇನ್ಸ್ಪೆಕ್ಟರ್|ഇൻസ്പെക്ടർ|ਇੰਸਪੈਕਟਰ|ଇନ୍ସପେକ୍ଟର)$/;
+
+/**
+ * Who the player speaks to, when that is clear: "Chotu, what did you see?" or
+ * "Is Meera lying, Chotu?". A name in the middle is only talked about.
+ */
 function spokenTo(said: string): Character | undefined {
-  // The name can come after a title or a "hey".
-  const start = said
-    .toLowerCase()
-    .split(/[\s,.!?।]+/)
-    .filter(Boolean)
-    .slice(0, 2);
-  for (const word of start)
-    for (const id of CHARACTERS)
-      if (NAMES[id].some((name) => name.toLowerCase() === word)) return id;
+  const words =
+    said.toLowerCase().match(/[\p{L}\p{M}\u200c\u200d'’]+|[,.!?।]/gu) ?? [];
+  while (/^[,.!?।]$/.test(words.at(-1) ?? "")) words.pop();
+  const named = (word?: string) =>
+    CHARACTERS.find((id) =>
+      NAMES[id].some((name) => name.toLowerCase() === word),
+    );
+  if (words.at(-2) === "," && named(words.at(-1))) return named(words.at(-1));
+  const isCall = CALLS.test(words[0] ?? "") || words[2] === ",";
+  return named(words[0]) ?? (isCall ? named(words[1]) : undefined);
 }
 
 /** What Rao says too often when he has nothing to add. */
@@ -89,8 +97,8 @@ const RAO_HABITS =
 /** Words in the subtitles that give a clue away. */
 const CLUE_WORDS: Record<Clue, RegExp> = {
   torn_ticket: /(torn|half|piece).*ticket|ticket.*(torn|half|piece)/i,
-  red_thread: /red thread/i,
-  wrong_time: /dadar/i,
+  red_thread: /thread/i,
+  wrong_time: /dh?adh?ar/i,
 };
 
 const ENDING_SCENES: Record<Ending, string> = {
@@ -277,10 +285,14 @@ export async function answer(
   language: Language,
   history: HistoryLine[],
   notFound: Clue[],
-  /** Anyone can bring a paper, so it earns no clue and nobody tells one. */
-  isPaper: boolean,
+  /**
+   * Set when the player shows a paper, with the clue it belongs to. Anyone can
+   * bring a paper, so it earns no clue and nobody tells one.
+   */
+  paper: { clue?: Clue } | null,
   signal?: AbortSignal,
 ): Promise<{ lines: Line[]; clues: Clue[]; accuses: Suspect | null }> {
+  const isPaper = paper !== null;
   const missing = isPaper ? [] : notFound;
   const clueRules = missing.map((clue) => `- ${clue}: ${CLUE_RULES[clue]}`);
   const found = CLUES.length - notFound.length;
@@ -300,8 +312,7 @@ Fill the fields in this order
 4. accuses: the person the player calls the thief, even when speaking to someone else. Otherwise nobody. This is what the player says, not what is true.
 5. clue: for a question, the one clue it earns. Otherwise none.
 6. first_line: ${first ? `what ${first} answers.` : "the person asked answers."} It answers exactly what the player said.
-7. next_lines: empty most of the time. One line when a second character has to speak for a clue, or has something new to say.
-8. clues_told: every clue from the list above that your lines tell the player.
+7. next_lines: empty most of the time. One line when a second character has to speak for a clue, or has something new to say. Two lines only when rao is asked where meera boarded: first meera, then chotu.
 
 Rules for the lines
 - If clue is not none, the lines must say all of that clue out loud, clearly. chotu never says that he saw nothing.
@@ -313,10 +324,7 @@ Rules for the lines
       ? `
 
 The detective holds up a paper for everyone to read. Write 2 lines by two different characters. The first one names one thing written on it, and the second one reacts to that. Nobody says that the paper is useless. A report about the lost bag blames nobody: rao reads what was inside, and somebody feels sorry for the old man.
-${CLUES.filter((clue) => !notFound.includes(clue))
-  .map((clue) => PAPER_FACTS[clue])
-  .filter(Boolean)
-  .join("\n")}`
+${(paper.clue && PAPER_FACTS[paper.clue]) ?? ""}`
       : ""
   }`;
 
@@ -334,7 +342,6 @@ ${CLUES.filter((clue) => !notFound.includes(clue))
       clue: Clue | "none";
       first_line: Line;
       next_lines: Line[];
-      clues_told: Clue[];
     }>(
       system,
       `${transcript(history)}The detective says now: ${said}`,
@@ -349,7 +356,6 @@ ${CLUES.filter((clue) => !notFound.includes(clue))
           "clue",
           "first_line",
           "next_lines",
-          "clues_told",
         ],
         properties: {
           talking_to: {
@@ -366,13 +372,8 @@ ${CLUES.filter((clue) => !notFound.includes(clue))
           first_line: lineSchema(first ? [first] : CHARACTERS),
           next_lines: {
             type: "array",
-            maxItems: 1,
+            maxItems: first === "rao" ? 2 : 1,
             items: lineSchema(others),
-          },
-          clues_told: {
-            type: "array",
-            maxItems: CLUES.length,
-            items: { type: "string", enum: [...missing, "none"] },
           },
         },
       },
@@ -381,22 +382,31 @@ ${CLUES.filter((clue) => !notFound.includes(clue))
 
   const tells = (lines: Line[], clue: Clue) =>
     lines.some((line) => CLUE_WORDS[clue].test(line.english));
+  type Reply = Awaited<ReturnType<typeof direct>>;
+  /** Rao likes to ask for proof, also when nobody is accused. */
+  const linesOf = ({ kind, clue, first_line, next_lines }: Reply) => [
+    first_line,
+    ...next_lines.filter(
+      (line) =>
+        kind === "accusation" ||
+        isPaper ||
+        line.character !== "rao" ||
+        !RAO_HABITS.test(line.english) ||
+        (clue !== "none" && tells([line], clue)),
+    ),
+  ];
   let reply = await direct();
   // Now and then nobody says the clue that the question earned.
   if (
     reply.kind === "question" &&
     reply.clue !== "none" &&
-    !tells([reply.first_line, ...reply.next_lines], reply.clue)
+    !tells(linesOf(reply), reply.clue)
   )
-    reply = await direct();
-  // Rao likes to ask for proof, also when nobody is accused.
-  const nextLines =
-    reply.kind === "accusation" || isPaper
-      ? reply.next_lines
-      : reply.next_lines.filter(
-          (line) => line.character !== "rao" || !RAO_HABITS.test(line.english),
-        );
-  const lines = [reply.first_line, ...nextLines];
+    reply = await direct().catch((error) => {
+      if (signal?.aborted) throw error;
+      return reply; // Better than no answer at all.
+    });
+  const lines = linesOf(reply);
 
   // Rao can be blamed out loud, but he is not a suspect.
   const accuses =
@@ -405,13 +415,8 @@ ${CLUES.filter((clue) => !notFound.includes(clue))
       : null;
   return {
     lines: cleanLines(lines),
-    // Characters sometimes let another clue slip. The board has to show it too.
-    clues: missing.filter(
-      (clue) =>
-        (clue === reply.clue && reply.kind === "question") ||
-        reply.clues_told.includes(clue) ||
-        tells(lines, clue),
-    ),
+    // Only what the player hears counts, also a clue that slips out by chance.
+    clues: missing.filter((clue) => clue === sure || tells(lines, clue)),
     accuses,
   };
 }

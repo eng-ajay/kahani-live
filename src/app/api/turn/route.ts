@@ -49,13 +49,15 @@ function parseTurn(raw: FormDataEntryValue | null): TurnRequest | string {
     return "history must be a list of {who, text}";
 
   if (action?.type === "say") {
-    const { text, confirming } = action;
+    const { text, confirming, paperOf } = action;
     if (text !== undefined && typeof text !== "string")
       return "text must be a string";
     if (text && text.length > MAX_SAY_CHARS)
       return `text must be at most ${MAX_SAY_CHARS} characters`;
     if (confirming !== undefined && !isOneOf(SUSPECTS, confirming))
       return `confirming must be one of: ${SUSPECTS.join(", ")}`;
+    if (paperOf !== undefined && !isOneOf(CLUES, paperOf))
+      return `paperOf must be one of: ${CLUES.join(", ")}`;
   } else if (action?.type === "accuse") {
     if (!isOneOf(SUSPECTS, action.suspect))
       return `suspect must be one of: ${SUSPECTS.join(", ")}`;
@@ -121,7 +123,7 @@ async function play(
     language,
     history,
     missing,
-    paper !== null,
+    paper && { clue: action.paperOf },
     signal,
   );
   // A paper is free: the train does not move. On the last stop the player still

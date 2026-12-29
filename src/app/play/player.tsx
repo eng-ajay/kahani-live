@@ -397,7 +397,8 @@ export function Player() {
           outcome: `${ENDINGS[ending].title}. ${ENDINGS[ending].detail}`,
           stops: story.current.asked,
           clues: story.current.clues.map((clue) => CLUE_TEXT[clue].detail),
-          lines: story.current.history.map(({ who, text }) => ({
+          // The reporter takes at most 100 lines.
+          lines: story.current.history.slice(-100).map(({ who, text }) => ({
             who: who === "you" ? "Detective" : CAST[who].name,
             text: spoken(text),
           })),
@@ -432,6 +433,7 @@ export function Player() {
   }
 
   function endNote() {
+    mic.clear(); // Half a note must not turn into a question.
     setNoting(false);
     if (micForNote.current) mic.close();
     micForNote.current = false;
@@ -474,13 +476,14 @@ export function Player() {
     const file = event.target.files?.[0];
     event.target.value = ""; // So that the same file can be picked again.
     if (!file || ending) return; // The story can end while they pick a file.
-    pauseStory();
+    const signal = startReading();
     try {
       const paper = await shrinkPhoto(file);
-      if (!audio.current) return; // The player left the game.
-      if (paper.size > MAX_PAPER_BYTES)
+      if (signal.aborted) return;
+      if (paper.size > MAX_PAPER_BYTES) {
+        setPhase("yours");
         setNotice("That file is too large. Choose one under 4 MB.");
-      else
+      } else
         void takeTurn(
           { type: "say" },
           {
@@ -491,21 +494,36 @@ export function Player() {
           },
         );
     } catch {
+      if (signal.aborted) return;
+      setPhase("yours");
       setNotice("That file did not open. Try a photo or a PDF.");
     }
   }
 
-  /** A paper from the story. */
-  async function showStoryPaper(file: string) {
+  /** The game is busy from here on, so nothing else can start before the turn. */
+  function startReading(): AbortSignal {
+    pauseStory();
+    const controller = new AbortController();
+    run.current = controller;
+    setBySpeech(false);
+    setReading(true);
+    setPhase("thinking");
+    return controller.signal;
+  }
+
+  async function showStoryPaper({ file, needs }: (typeof PAPERS)[number]) {
+    const signal = startReading();
     try {
-      const response = await fetch(file);
+      const response = await fetch(file, { signal });
       if (!response.ok) throw new Error(`Paper: ${response.status}`);
       const paper = new File([await response.blob()], "paper.png", {
         type: "image/png",
       });
-      if (audio.current)
-        void takeTurn({ type: "say" }, { paper, picture: file });
+      if (signal.aborted) return;
+      void takeTurn({ type: "say", paperOf: needs }, { paper, picture: file });
     } catch {
+      if (signal.aborted) return;
+      setPhase("yours");
       setNotice("That paper did not load. Try once more.");
     }
   }
@@ -793,22 +811,22 @@ export function Player() {
                   <div className="mt-3 grid grid-cols-4 gap-2 text-sm leading-tight font-medium">
                     {PAPERS.filter(
                       ({ needs }) => !needs || clues.includes(needs),
-                    ).map(({ title, file }) => (
+                    ).map((paper) => (
                       <button
-                        key={file}
+                        key={paper.file}
                         type="button"
-                        onClick={() => showStoryPaper(file)}
+                        onClick={() => showStoryPaper(paper)}
                         className="flex flex-col items-center gap-1.5 rounded-md border border-ink bg-sheet p-1.5 transition-colors hover:bg-board"
                       >
                         <Image
-                          src={file}
+                          src={paper.file}
                           alt=""
                           width={720}
                           height={480}
                           unoptimized
                           className="aspect-[3/2] w-full rounded-sm object-cover"
                         />
-                        {title}
+                        {paper.title}
                       </button>
                     ))}
                     <button
