@@ -1,12 +1,12 @@
 # कहानी Live (Kahani Live)
 
-**An interactive audio drama in 11 languages. You are the detective: question the suspects out loud, and they answer in their own voices, in the language you just spoke.**
+**An interactive audio drama in 11 languages, inside a 3D train. You are the detective: question the suspects out loud, and they answer in their own voices, in the language you just spoke.**
 
-### [Play it now](https://kahani-live.vercel.app) · [Watch the demo (2:49)](https://kahani-live.vercel.app/watch) · [What we found in Sarvam's models](docs/sarvam-feedback.md)
+### [Play it now](https://kahani-live.vercel.app) · [Watch the demo (2:53)](https://kahani-live.vercel.app/watch) · [What we found in Sarvam's models](docs/sarvam-feedback.md)
 
 Free, in the browser, on a phone or a computer. No sign-up.
 
-[![A silent clip of the game. The detective asks Chotu a question in English, the next one in Hindi and the next one in Tamil. Each time, the characters answer in that language, with English subtitles.](docs/images/languages.gif)](https://kahani-live.vercel.app/watch)
+[![A silent clip of the game, in a 3D train coach at night. The detective asks Chotu a question in English, the next one in Hindi and the next one in Tamil. Each time, the characters answer in that language, with English subtitles.](docs/images/languages.gif)](https://kahani-live.vercel.app/watch)
 
 Speak **Hindi, Tamil, Telugu, Bengali, Marathi, Gujarati, Kannada, Malayalam, Punjabi, Odia or English**, or mix them, as in Hinglish. Change the language in the middle of the story, and the same scene goes on in the new one.
 
@@ -25,7 +25,8 @@ Kahani Live puts you in the story. It is for people who love a good mystery in t
 3. **The model acts, and our code judges.** Sarvam 105B plays the characters, but clues, proof and the four endings are rules in code. Meera is never arrested without two clues, whatever you say.
 4. **The characters react to paper.** Hold up a torn ticket, the chai seller's account book or a photo of your own. They read it, and it can go badly for them.
 5. **It ends in the newspaper.** A reporter agent writes tomorrow's front page about how *you* solved the case, or did not. Read it in any of the 11 languages.
-6. **It is also a test bench.** The [Voice Lab](https://kahani-live.vercel.app/lab) says any line with any voice and emotion in the cast, times the first sound, and shows what Saaras heard back.
+6. **You sit in the coach with them.** The carriage is a live 3D scene. The camera turns to whoever speaks, their mouths move with the voice, and their faces show the same emotion that Bulbul acts.
+7. **It is also a test bench.** The [Voice Lab](https://kahani-live.vercel.app/lab) says any line with any voice and emotion in the cast, times the first sound, and shows what Saaras heard back.
 
 ## Try it in two minutes
 
@@ -44,9 +45,11 @@ A red bag vanishes on the last Mumbai local of the night. Inspector Rao is on th
 
 | Show them a paper (Document AI) | Phone Savita for a hint (Voice Agents) |
 | --- | --- |
-| ![The detective shows a torn first class ticket, and Meera answers, scared, that she dropped it near the window](docs/images/paper.jpg) | ![A phone call with Savita in the control room, who tells the detective to ask Chotu what he found](docs/images/phone.jpg) |
+| ![The detective shows a torn first class ticket, and Meera answers that it is her ticket, and that she tore it by mistake](docs/images/paper.jpg) | ![A phone call with Savita in the control room, who tells the detective to start with Chotu, and ask what he found on the floor](docs/images/phone.jpg) |
 
-![The front page of The Virar Local Times, in English: Six Stops, One Red Bag: Meera Confesses](public/demo/front-page-en.jpg)
+When the case is over, you read about it. This is the paper of a detective who ran out of stations:
+
+![The front page of The Virar Local Times, in English: Detective Out Of Stations, Red Bag Rides To Virar](public/demo/front-page-en.jpg)
 
 ## How it works
 
@@ -69,7 +72,8 @@ flowchart TB
 1. **Listen.** There is no button to hold. A small detector in the browser tells a voice from a fan or a click ([speech-detector.ts](src/app/play/speech-detector.ts)). Saaras returns the words and the language, and keeps mixed speech as it is.
 2. **Direct.** Sarvam 105B decides who answers and returns each line as strict JSON: `{character, emotion, text, english}` ([director.ts](src/lib/director.ts)).
 3. **Check.** An answer in the script of another language is thrown away. If 105B is slow or its answer fails the check, a second model starts, and the first good answer wins.
-4. **Perform.** Every line is streamed from Bulbul, with that character's voice and emotion.
+4. **Perform.** Every line is streamed from Bulbul, with that character's voice and emotion. The same emotion moves the brows and eyelids of the 3D character ([people.ts](src/components/coach/people.ts)).
+5. **Do not hear yourself.** The game knows how loud its own speaker is, and compares that with the mic, so it does not take its own voices for the player ([speaker.ts](src/app/play/speaker.ts)).
 
 ## All 11 Sarvam products, and why each one is here
 
@@ -86,7 +90,7 @@ Each one has its own job in the game.
 | **Dictate** | "Take a note": a spoken note as clean text | Drops the "um" and spells Meera and Chotu right | [note/route.ts](src/app/api/note/route.ts) |
 | **Document AI** | "Show a paper": reads the ticket, or your own photo or PDF | The characters react to what is really written there | `readPaper` in [sarvam.ts](src/lib/sarvam.ts) |
 | **Voice Agents** | "Call for a hint": a live phone call with Savita | A real conversation, apart from the story | [control-room.ts](src/app/play/control-room.ts) |
-| **Cowork** (managed agent) | A reporter writes the front page about your case | A long, creative job that may take 10 to 25 seconds | [newsroom.ts](src/lib/newsroom.ts) |
+| **Cowork** (managed agent) | A reporter writes the front page about your case | A long, creative job that may take 10 to 35 seconds | [newsroom.ts](src/lib/newsroom.ts) |
 | **Content Studio** (dubbing) | The trailer in Hindi, Tamil, Telugu and Bengali | Rao and Meera keep their own voices | [dub-trailer.mjs](scripts/dub-trailer.mjs) |
 
 ## Does it work?
@@ -121,7 +125,8 @@ An audio drama is a hard test for a voice model: short lines, fast turns, sudden
 - There is one story so far.
 - Malayalam, Odia and three single voices (Tamil Meera, Telugu Chotu, Kannada Rao) run on Bulbul v4 Flash, which has no emotion tags.
 - Gujarati Rao and Punjabi Meera use Hindi voices.
-- The newspaper takes 10 to 25 seconds.
+- The newspaper takes 10 to 35 seconds.
+- We tested in Chrome. Other browsers and older phones are less sure.
 - The characters' voices are made with Bulbul. The narrator and the detective in the demo video were made with a different voice tool.
 
 **Privacy:** no accounts and no database. Your voice and papers go to Sarvam to be understood, and our server does not store them. What players say stays out of our logs by default. The API key never reaches the browser.
@@ -163,18 +168,20 @@ On Vercel, add the same settings under Environment Variables, then deploy `main`
 | [src/app/api/turn/route.ts](src/app/api/turn/route.ts) | One turn: voice, text or paper in, the characters' lines out |
 | [src/app/play/](src/app/play) | The game: microphone, cutting in, script, phone call, newspaper |
 | [src/app/lab/](src/app/lab) | The Voice Lab, at `/lab` |
-| [src/components/](src/components) | The carriage, and the characters as moving drawings |
+| [src/components/coach/](src/components/coach) | The 3D coach: people, camera, light and the city outside |
+| [src/components/](src/components) | The drawn coach for devices without 3D, and shared parts of the pages |
 | [tests/](tests), [scripts/](scripts) | Rule tests, the language check, newsroom setup, trailer dubbing |
 
-Stack: Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, Vercel. See [PLAN.md](PLAN.md) for the plan and the team split.
+Stack: Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, Three.js, Vercel. See [PLAN.md](PLAN.md) for the plan and the team split.
 
 ## The 3D coach
 
 The coach is one Three.js scene in `src/components/coach/`, and the pages share it. A still picture shows first, and the scene fades in behind it. A device without WebGL gets the drawn coach instead.
 
+- **People:** Rao, Meera and Chotu are sculpted in code, in `people.ts`. They blink, look around and act eight emotions.
+- **Less motion:** if your device asks for it, the train does not sway and the camera cuts without gliding.
 - **Props:** modelled in [Sculta](https://sculta.org) (`models/coach.sculta`). To build them again: `npx -y sculta-3d eval --scene --out public/models/coach.glb models/coach.sculta`
 - **Sounds:** `public/sfx/` has CC0 sounds from [free-sfx-library](https://github.com/Robj1925/free-sfx-library).
-- **Mic:** `src/app/play/speaker.ts` knows how loud the game is. `speech-detector.ts` compares that with the mic, so the game never takes its own voices or sounds for the player.
 - **Fonts:** Anek, under the SIL Open Font License. `src/app/fonts/` has one file for each regional script, and `public/fonts/` only the letters of the language names.
 
 ## Team
@@ -184,7 +191,6 @@ The coach is one Three.js scene in `src/components/coach/`, and the pages share 
 | Ajay Patel ([@eng-ajay](https://github.com/eng-ajay)) | Lead, coordination, reviews |
 | Jeevarathinam V ([@Jeevav62](https://github.com/Jeevav62)) | Game loop, story director (LLM), Voice Lab, feedback report, checkpoints |
 | Krishna Purwar ([@workwithpurwarkrishna](https://github.com/workwithpurwarkrishna)) | Voices and emotions, frontend UI and polish |
-| Ossai ([@ArockiyaOssia](https://github.com/ArockiyaOssia)) | Deploy, demo video, social and leaderboard |
 
 ## License
 
