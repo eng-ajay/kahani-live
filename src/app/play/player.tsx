@@ -1,17 +1,29 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  ViewTransition,
+} from "react";
+import type { Mood } from "@/components/figures";
+import { Icon } from "@/components/icons";
+import { NameStrip, OPENING_MOODS, Stage } from "@/components/stage";
 import type { Language } from "@/lib/sarvam";
 import {
   CAST,
-  CHARACTERS,
   CLUES,
   CLUE_TEXT,
+  IDEAS,
   LANGUAGE_NAMES,
   MAX_PAPER_BYTES,
   MAX_QUESTIONS,
-  STATIONS,
+  PAPERS,
+  PROOF,
+  SUSPECTS,
   type Character,
   type Clue,
   type Ending,
@@ -21,18 +33,18 @@ import {
   type TurnRequest,
   type TurnResponse,
 } from "@/lib/story";
+import { CallPanel } from "./call-panel";
 import { callControlRoom, MicError } from "./control-room";
+import { Evidence, Notebook } from "./evidence";
 import { FrontPage } from "./front-page";
 import { shrinkPhoto } from "./photo";
-import { Subtitle } from "./subtitle";
+import { Header } from "./header";
+import { Faces, Portrait, ScriptLine, spoken, type Entry } from "./script";
+import { TrainSound } from "./train-sound";
 import { Trailer } from "./trailer";
 import { useMic, type MicMode } from "./use-mic";
 import { VOICE_RATE, Voice } from "./voice";
 
-type Entry =
-  | { id: number; you: string; savitaHears?: boolean }
-  | { id: number; savita: string }
-  | ({ id: number } & Line);
 type Phase =
   | "intro"
   | "thinking"
@@ -42,12 +54,6 @@ type Phase =
   /** On a call with the control room. */
   | "call"
   | "over";
-
-const COLOUR: Record<Character, string> = {
-  rao: "var(--color-rao)",
-  meera: "var(--color-meera)",
-  chotu: "var(--color-chotu)",
-};
 
 const ENDINGS: Record<Ending, { title: string; detail: string }> = {
   solved: {
@@ -72,13 +78,9 @@ const ENDINGS: Record<Ending, { title: string; detail: string }> = {
 const REPLY_HOLD_MS = 700;
 /** Extra quiet before a note is saved. */
 const NOTE_PAUSE_MS = 900;
+/** After this much quiet, the game shows what the player could ask. */
+const STUCK_MS = 9000;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
-const spoken = (text: string) =>
-  text
-    .replace(/\[[A-Z]+\]/g, "")
-    .replace(/ {2,}/g, " ")
-    .trim();
 
 const newStory = (): Pick<TurnRequest, "history" | "clues" | "asked"> => ({
   history: [],
@@ -102,12 +104,28 @@ export function Player() {
   const [newspaper, setNewspaper] = useState<Newspaper | "writing" | null>(
     null,
   );
+  const [paperOpen, setPaperOpen] = useState(false);
+  /** The player pressed "Name the thief" or "Show a paper", and picks one. */
+  const [picking, setPicking] = useState<"thief" | "paper" | null>(null);
+  /** A clue from the last answer. The sign in the train tells it. */
+  const [fresh, setFresh] = useState<Clue | null>(null);
+  /** The characters look at a paper. */
+  const [reading, setReading] = useState(false);
+  /** The player has been quiet for a while. */
+  const [stuck, setStuck] = useState(false);
   const [notice, setNotice] = useState("");
   const [draft, setDraft] = useState("");
   // While a spoken turn is thinking, the player can still go on talking.
   const [bySpeech, setBySpeech] = useState(false);
 
+  const [trainOn, setTrainOn] = useState(true);
+  const [savitaTalks, setSavitaTalks] = useState(false);
+
   const audio = useRef<AudioContext | null>(null);
+  /** Every voice goes through here, so the mouths can follow it. */
+  const voices = useRef<AnalyserNode | null>(null);
+  const train = useRef<TrainSound | null>(null);
+  const stage = useRef<HTMLDivElement>(null);
   const run = useRef<AbortController | null>(null);
   const playing = useRef<Promise<void>>(Promise.resolve());
   // What the next turn sends. Ahead of the screen, which waits for each voice.
@@ -115,7 +133,6 @@ export function Player() {
   const nextId = useRef(0);
   const script = useRef<HTMLOListElement>(null);
   const papers = useRef<HTMLInputElement>(null);
-  const frontPage = useRef<HTMLDivElement>(null);
   /** The mic was off before this note, so it goes off again after it. */
   const micForNote = useRef(false);
 
@@ -148,11 +165,59 @@ export function Player() {
 
   useEffect(() => {
     script.current?.scrollTo({ top: script.current.scrollHeight });
-  }, [entries, phase, suspect, ending]);
+  }, [entries, phase, suspect, ending, stuck, picking]);
 
   useEffect(() => {
-    frontPage.current?.scrollIntoView({ block: "start" });
-  }, [newspaper, phase]);
+    if (phase !== "yours") return;
+    const timer = setTimeout(() => setStuck(true), STUCK_MS);
+    return () => {
+      clearTimeout(timer);
+      setStuck(false);
+    };
+  }, [phase]);
+
+  // The paper lands on the table when the last line is spoken.
+  const paperIsOut =
+    phase === "over" && typeof newspaper === "object" && newspaper !== null;
+  useEffect(() => {
+    if (!paperIsOut) return;
+    const timer = setTimeout(() => setPaperOpen(true), 900);
+    return () => clearTimeout(timer);
+  }, [paperIsOut]);
+
+  useEffect(() => {
+    const analyser = voices.current;
+    const { style } = stage.current ?? {};
+    if (!speaker || !analyser || !style) return;
+    const samples = new Float32Array(analyser.fftSize);
+    let mouth = 0;
+    let frame = 0;
+    const follow = () => {
+      analyser.getFloatTimeDomainData(samples);
+      const loud = Math.sqrt(
+        samples.reduce((sum, value) => sum + value * value, 0) / samples.length,
+      );
+      const target = Math.min(1, loud * 7);
+      mouth += (target - mouth) * (target > mouth ? 0.6 : 0.35);
+      style.setProperty("--mouth", mouth.toFixed(3));
+      frame = requestAnimationFrame(follow);
+    };
+    follow();
+    return () => {
+      cancelAnimationFrame(frame);
+      style.setProperty("--mouth", "0");
+    };
+  }, [speaker]);
+
+  useEffect(() => {
+    train.current?.set(
+      !trainOn || phase === "intro" || phase === "over" || phase === "call"
+        ? "off"
+        : phase === "speaking"
+          ? "loud"
+          : "quiet",
+    );
+  }, [phase, trainOn]);
 
   // Next.js hides this page when the player leaves it, and keeps its state. The
   // game stops here, also a call with Savita, and starts fresh the next time.
@@ -164,43 +229,61 @@ export function Player() {
       micForNote.current = false;
       setPhase("intro");
       setNotice("");
+      setPaperOpen(false);
     },
     [],
   );
 
-  function addEntry(entry: { you: string } | Line) {
+  function addNote(note: string) {
+    setNotes((notes) => [...notes, note]);
+    addEntry({ note });
+  }
+
+  function addEntry(
+    entry: { you: string; picture?: string } | { note: string } | Line,
+  ) {
     const id = nextId.current++;
     setEntries((before) => [...before, { id, ...entry }]);
   }
 
   async function perform(lines: Line[], signal: AbortSignal) {
     // Load every voice now, so there is no gap between lines.
-    const voices = lines.map((line) => new Voice(line, language, signal));
+    const clips: Voice[] = [];
+    for (const line of lines)
+      clips.push(new Voice(line, language, signal, clips.at(-1)));
     for (const [index, line] of lines.entries()) {
-      const loaded = await voices[index].ready;
+      const loaded = await clips[index].ready;
       addEntry(line);
       // When the player interrupts, the rest is shown but not spoken.
       if (signal.aborted) continue;
       setPhase("speaking");
       setSpeaker(line.character);
-      if (loaded) await voices[index].play(audio.current!, signal);
+      if (loaded) await clips[index].play(voices.current!, signal);
       else setNotice("A voice did not load, so read that line instead.");
     }
   }
 
   async function takeTurn(
     action: TurnRequest["action"],
-    { audio: clip, paper }: { audio?: Blob; paper?: File } = {},
+    {
+      audio: clip,
+      paper,
+      picture,
+    }: { audio?: Blob; paper?: File; picture?: string } = {},
   ) {
     run.current?.abort();
     const controller = new AbortController();
     run.current = controller;
     const { signal } = controller;
     await playing.current; // Lets cut-off lines reach the screen first.
+    setPicking(null);
+    setFresh(null);
+    setReading(paper !== undefined);
     setNotice("");
     setBySpeech(clip !== undefined);
     setPhase("thinking");
     if (action.type === "say" && action.text) addEntry({ you: action.text });
+    if (paper) addEntry({ you: "Look at this paper.", picture });
 
     const form = new FormData();
     const turn: TurnRequest = { language, ...story.current, action };
@@ -240,13 +323,20 @@ export function Player() {
         );
         return;
       }
-      if (clip || paper) addEntry({ you: reply.heard });
+      if (clip) addEntry({ you: reply.heard });
       story.current.history.push({ who: "you", text: reply.heard });
-      story.current.asked = Math.min(story.current.asked + 1, MAX_QUESTIONS);
-      setAsked(story.current.asked);
+      // A paper is free: the train does not move.
+      if (!paper) {
+        story.current.asked = Math.min(story.current.asked + 1, MAX_QUESTIONS);
+        setAsked(story.current.asked);
+        if (trainOn) train.current?.chime();
+      }
     }
     story.current.history.push(
       ...reply.lines.map(({ character, text }) => ({ who: character, text })),
+    );
+    const isNew = reply.clues.find(
+      (clue) => !story.current.clues.includes(clue),
     );
     story.current.clues = [
       ...new Set([...story.current.clues, ...reply.clues]),
@@ -260,6 +350,10 @@ export function Player() {
     await playing.current;
     setClues(found);
     if (signal.aborted) return;
+    if (isNew && !reply.ending) {
+      setFresh(isNew);
+      train.current?.found();
+    }
 
     setSpeaker(null);
     if (reply.ending) mic.close();
@@ -268,7 +362,14 @@ export function Player() {
 
   function begin() {
     // Browsers allow sound and the mic only after a tap, so both start here.
-    audio.current ??= new AudioContext({ sampleRate: VOICE_RATE });
+    if (!audio.current) {
+      const context = new AudioContext({ sampleRate: VOICE_RATE });
+      audio.current = context;
+      voices.current = context.createAnalyser();
+      voices.current.fftSize = 1024;
+      voices.current.connect(context.destination);
+      train.current = new TrainSound(context);
+    }
     void audio.current.resume();
     void openMic();
     story.current = newStory();
@@ -317,6 +418,7 @@ export function Player() {
     run.current?.abort();
     endNote();
     setSpeaker(null);
+    setPicking(null);
     setNotice("");
     setPhase("yours");
   }
@@ -357,7 +459,7 @@ export function Player() {
       if (!response.ok) throw new Error(`Note failed: ${response.status}`);
       const { text } = await response.json();
       if (signal.aborted) return;
-      if (text) setNotes((notes) => [...notes, text]);
+      if (text) addNote(text);
       else setNotice("I could not catch that note. Try once more.");
     } catch {
       if (signal.aborted) return;
@@ -378,9 +480,33 @@ export function Player() {
       if (!audio.current) return; // The player left the game.
       if (paper.size > MAX_PAPER_BYTES)
         setNotice("That file is too large. Choose one under 4 MB.");
-      else void takeTurn({ type: "say" }, { paper });
+      else
+        void takeTurn(
+          { type: "say" },
+          {
+            paper,
+            picture: paper.type.startsWith("image/")
+              ? URL.createObjectURL(paper)
+              : undefined,
+          },
+        );
     } catch {
       setNotice("That file did not open. Try a photo or a PDF.");
+    }
+  }
+
+  /** A paper from the story. */
+  async function showStoryPaper(file: string) {
+    try {
+      const response = await fetch(file);
+      if (!response.ok) throw new Error(`Paper: ${response.status}`);
+      const paper = new File([await response.blob()], "paper.png", {
+        type: "image/png",
+      });
+      if (audio.current)
+        void takeTurn({ type: "say" }, { paper, picture: file });
+    } catch {
+      setNotice("That paper did not load. Try once more.");
     }
   }
 
@@ -393,21 +519,25 @@ export function Player() {
     setPhase("call");
     let problem = "";
     try {
-      await callControlRoom(language, controller.signal, (who, text) =>
-        setEntries((before) => {
-          const last = before.at(-1);
-          // The player's words so far come first, then the same words with more added.
-          const goesOn =
-            who === "you" && last && "you" in last && last.savitaHears;
-          return [
-            ...(goesOn && text.startsWith(last.you.replace(/[.?!।]$/, ""))
-              ? before.slice(0, -1)
-              : before),
-            who === "you"
-              ? { id: nextId.current++, you: text, savitaHears: true }
-              : { id: nextId.current++, savita: text },
-          ];
-        }),
+      await callControlRoom(
+        language,
+        controller.signal,
+        (who, text) =>
+          setEntries((before) => {
+            const last = before.at(-1);
+            // The player's words so far come first, then the same words with more added.
+            const goesOn =
+              who === "you" && last && "you" in last && last.savitaHears;
+            return [
+              ...(goesOn && text.startsWith(last.you.replace(/[.?!।]$/, ""))
+                ? before.slice(0, -1)
+                : before),
+              who === "you"
+                ? { id: nextId.current++, you: text, savitaHears: true }
+                : { id: nextId.current++, savita: text },
+            ];
+          }),
+        setSavitaTalks,
       );
     } catch (error) {
       problem =
@@ -416,6 +546,7 @@ export function Player() {
           : "The control room did not answer. Try again in a while.";
     }
     if (!audio.current) return; // The player left the game.
+    setSavitaTalks(false);
     setNotice(problem);
     setPhase("yours");
     if (micWasOn) void openMic();
@@ -434,176 +565,326 @@ export function Player() {
     if (phase === "listening") setPhase("yours");
   }
 
+  function playAgain() {
+    setPaperOpen(false);
+    setPhase("intro");
+  }
+
+  function askIdea(text: string) {
+    endNote();
+    void takeTurn({ type: "say", text });
+  }
+
   function send(event: React.FormEvent) {
     event.preventDefault();
     const text = draft.trim();
     if (!text) return;
     setDraft("");
+    if (noting) addNote(text);
     endNote();
+    if (noting) return;
     void takeTurn({ type: "say", text, confirming: suspect ?? undefined });
   }
 
-  if (phase === "intro" || (phase === "thinking" && entries.length === 0))
-    return (
-      <Intro
-        language={language}
-        onLanguage={setLanguage}
-        onBegin={begin}
-        loading={phase === "thinking"}
-        notice={notice}
-      />
-    );
-
+  const boarding = phase === "thinking" && entries.length === 0;
+  const waiting = phase === "intro" || boarding;
   // An ending always plays to its last line.
   const canTalk = phase === "yours" || (phase === "speaking" && !ending);
   // An accusation waits for a yes, so nothing else can take that answer.
   const canUseTools = canTalk && !suspect;
+
+  const moods: Partial<Record<Character, Mood>> = waiting ? OPENING_MOODS : {};
+  if (!waiting)
+    for (const entry of entries)
+      if ("character" in entry) moods[entry.character] = entry.emotion;
+  const last = entries.at(-1);
+
+  const showIdeas =
+    phase === "yours" && !suspect && !noting && (asked === 0 || stuck);
+  const ideas = showIdeas
+    ? CLUES.filter((clue) => !clues.includes(clue))
+        .slice(0, 2)
+        .map((clue) => IDEAS[language][clue])
+    : [];
+
   return (
-    <main className="mx-auto flex h-dvh w-full max-w-5xl flex-col">
-      <Route asked={asked} />
-      <div className="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)] md:grid-cols-[17rem_minmax(0,1fr)] md:grid-rows-1">
-        <aside className="flex flex-col gap-4 px-4 pt-3 md:gap-8 md:pt-6">
-          <Cast speaker={speaker} />
-          <ClueBoard clues={clues} />
-          {notes.length > 0 && <Notebook notes={notes} />}
-        </aside>
-
-        <section className="flex min-h-0 flex-col px-4 md:border-l md:border-rail md:px-8">
-          <div className="flex justify-end pt-3">
-            <label className="flex min-h-11 items-center gap-2 text-sm text-dim">
-              Subtitles
-              <select
-                value={subtitles}
-                onChange={(event) =>
-                  setSubtitles(event.target.value as Language | "off")
-                }
-                className="min-h-11 rounded-md border border-rail bg-seat px-3 text-lamp"
-              >
-                <option value="off">Off</option>
-                {Object.entries(LANGUAGE_NAMES).map(([code, name]) => (
-                  <option key={code} value={code}>
-                    {name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <ol
-            ref={script}
-            aria-live="polite"
-            aria-label="Script"
-            className="relative flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto pb-4"
+    <main
+      className={`mx-auto flex w-full max-w-[110rem] flex-col lg:h-dvh ${waiting ? "min-h-dvh" : "h-dvh"}`}
+    >
+      <Faces />
+      <Header
+        asked={waiting ? 0 : asked}
+        standing={waiting}
+        found={fresh ? CLUE_TEXT[fresh].title : undefined}
+      />
+      <div className="grid min-h-0 flex-1 grid-rows-[auto_minmax(0,1fr)] lg:grid-cols-[minmax(0,1.8fr)_minmax(25rem,1fr)] lg:grid-rows-1 lg:gap-8 lg:px-8 lg:pb-6">
+        <div className="flex min-h-0 flex-col gap-3 lg:gap-4">
+          <div
+            ref={stage}
+            className="shrink-0 overflow-hidden border-y border-ink bg-leaf lg:rounded-md lg:border"
           >
-            {entries.map((entry) => (
-              <ScriptLine
-                key={entry.id}
-                entry={entry}
-                spokenIn={language}
-                subtitles={subtitles}
+            <div className="stage-box h-[24dvh] w-full overflow-hidden max-lg:[@media(max-height:700px)]:h-[17dvh] lg:aspect-[20/11] lg:h-auto lg:max-h-[calc(100dvh-23.5rem)]">
+              <ViewTransition name="carriage" share="carriage" default="none">
+                <Stage
+                  asked={waiting ? 0 : asked}
+                  speaker={waiting ? null : speaker}
+                  moods={moods}
+                  still={waiting || phase === "over"}
+                  thread={!waiting && clues.includes("red_thread")}
+                  label="Inspector Rao, Meera and Chotu in the last coach"
+                />
+              </ViewTransition>
+            </div>
+            <NameStrip speaker={waiting ? null : speaker} />
+          </div>
+          {waiting ? (
+            <HowTo className="hidden grid-cols-3 lg:grid" />
+          ) : (
+            <div
+              className={`flex shrink-0 flex-col gap-3 px-4 lg:flex-row lg:gap-6 lg:px-0 ${phase === "over" ? "max-lg:hidden" : ""}`}
+            >
+              <Evidence
+                clues={clues}
+                questions={MAX_QUESTIONS - asked}
+                language={language}
+                onAsk={showIdeas ? askIdea : undefined}
               />
-            ))}
-            {phase === "over" && newspaper && (
-              <li>
-                {newspaper === "writing" ? (
-                  <p role="status" className="text-dim">
-                    The reporter is writing tomorrow&apos;s front page about
-                    your case…
-                  </p>
-                ) : (
-                  <div ref={frontPage}>
-                    <FrontPage paper={newspaper} language={language} />
-                  </div>
-                )}
-              </li>
-            )}
-          </ol>
+              {notes.length > 0 && (
+                <div className="lg:hidden">
+                  <Notebook notes={notes} />
+                </div>
+              )}
+            </div>
+          )}
+        </div>
 
-          <div className="border-t border-rail py-4">
-            {/* Always here, so that a file picked late still arrives. */}
-            <input
-              ref={papers}
-              type="file"
-              accept="image/*,application/pdf"
-              aria-label="Photo or PDF to show"
-              className="hidden"
-              onChange={showPaper}
-            />
-            {notice && (
-              <p role="status" className="mb-3 text-sm text-alarm">
-                {notice}
-              </p>
-            )}
-            {phase === "over" && ending ? (
-              <div className="flex flex-wrap items-center justify-between gap-4">
+        {waiting ? (
+          <Setup
+            language={language}
+            onLanguage={setLanguage}
+            onBegin={begin}
+            loading={boarding}
+            notice={notice}
+          />
+        ) : (
+          <section className="flex min-h-0 flex-col px-4 lg:px-0">
+            <div className="flex items-center justify-between gap-3 border-b border-line py-1 text-sm text-soft lg:pt-0">
+              <button
+                type="button"
+                aria-pressed={trainOn}
+                onClick={() => setTrainOn(!trainOn)}
+                className="flex min-h-11 items-center gap-2 rounded-sm hover:text-ink"
+              >
+                <Icon name={trainOn ? "sound" : "soundOff"} />
+                Train sound
+              </button>
+              <label className="flex min-h-11 items-center gap-2">
+                Subtitles
+                <select
+                  value={subtitles}
+                  onChange={(event) =>
+                    setSubtitles(event.target.value as Language | "off")
+                  }
+                  className="min-h-9 rounded-sm border border-line bg-sheet px-2 text-base text-ink hover:border-ink"
+                >
+                  <option value="off">Off</option>
+                  {Object.entries(LANGUAGE_NAMES).map(([code, name]) => (
+                    <option key={code} value={code}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <ol
+              ref={script}
+              aria-live="polite"
+              aria-label="Script"
+              className="relative flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto py-4 pr-2"
+            >
+              {entries.map((entry) => (
+                <ScriptLine
+                  key={entry.id}
+                  entry={entry}
+                  spokenIn={language}
+                  subtitles={subtitles}
+                  current={entry === last && speaker !== null}
+                />
+              ))}
+            </ol>
+
+            <div className="border-t border-ink pt-3 pb-4 lg:pb-0">
+              {/* Always here, so that a file picked late still arrives. */}
+              <input
+                ref={papers}
+                type="file"
+                accept="image/*,application/pdf"
+                aria-label="Photo or PDF to show"
+                className="hidden"
+                onChange={showPaper}
+              />
+              {notice && (
+                <p role="status" className="mb-3 font-medium text-red">
+                  {notice}
+                </p>
+              )}
+              {phase === "over" && ending ? (
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div>
+                    <h2 className="font-display text-3xl leading-tight text-red">
+                      {ENDINGS[ending].title}
+                    </h2>
+                    <p className="text-soft">{ENDINGS[ending].detail}</p>
+                  </div>
+                  {newspaper === "writing" && (
+                    <p role="status" className="press text-soft">
+                      The reporter is writing tomorrow&apos;s front page about
+                      your case…
+                    </p>
+                  )}
+                  <div className="flex flex-wrap gap-3">
+                    {paperIsOut && (
+                      <MainButton onClick={() => setPaperOpen(true)}>
+                        Read the front page
+                      </MainButton>
+                    )}
+                    <PlainButton onClick={playAgain}>Play again</PlainButton>
+                  </div>
+                </div>
+              ) : suspect && phase === "yours" ? (
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <p className="text-lg">
+                    <strong className="font-semibold">
+                      Arrest {CAST[suspect].name}?
+                    </strong>{" "}
+                    This ends the story.
+                    {clues.length < PROOF &&
+                      ` You need ${PROOF} clues to prove it, and you have ${clues.length}.`}
+                    {mic.on && " Say yes, or keep asking."}
+                  </p>
+                  <div className="flex gap-3">
+                    <PlainButton onClick={() => setSuspect(null)}>
+                      Not yet
+                    </PlainButton>
+                    <MainButton
+                      onClick={() => takeTurn({ type: "accuse", suspect })}
+                    >
+                      Arrest
+                    </MainButton>
+                  </div>
+                </div>
+              ) : picking === "paper" && phase === "yours" ? (
                 <div>
-                  <h2 className="font-board text-2xl font-bold text-board">
-                    {ENDINGS[ending].title}
-                  </h2>
-                  <p className="text-dim">{ENDINGS[ending].detail}</p>
+                  <div className="flex items-center justify-between gap-4">
+                    <div>
+                      <p className="text-lg font-semibold">
+                        What will you show them?
+                      </p>
+                      <p className="text-soft">
+                        {clues.length < CLUES.length
+                          ? "It is free. Some clues bring a new paper."
+                          : "It is free."}
+                      </p>
+                    </div>
+                    <PlainButton onClick={() => setPicking(null)}>
+                      Not yet
+                    </PlainButton>
+                  </div>
+                  <div className="mt-3 grid grid-cols-4 gap-2 text-sm leading-tight font-medium">
+                    {PAPERS.filter(
+                      ({ needs }) => !needs || clues.includes(needs),
+                    ).map(({ title, file }) => (
+                      <button
+                        key={file}
+                        type="button"
+                        onClick={() => showStoryPaper(file)}
+                        className="flex flex-col items-center gap-1.5 rounded-md border border-ink bg-sheet p-1.5 transition-colors hover:bg-board"
+                      >
+                        <Image
+                          src={file}
+                          alt=""
+                          width={720}
+                          height={480}
+                          unoptimized
+                          className="aspect-[3/2] w-full rounded-sm object-cover"
+                        />
+                        {title}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={() => papers.current?.click()}
+                      className="flex flex-col items-center justify-center gap-1.5 rounded-md border border-dashed border-ink p-1.5 transition-colors hover:bg-fold"
+                    >
+                      <Icon name="paper" className="size-7" />
+                      Your own photo or PDF
+                    </button>
+                  </div>
                 </div>
-                <BoardButton onClick={() => setPhase("intro")}>
-                  Play again
-                </BoardButton>
-              </div>
-            ) : suspect && phase === "yours" ? (
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <p className="text-lg">
-                  Arrest {CAST[suspect].name}? This ends the story.
-                  {mic.on && " Say yes, or keep asking."}
-                </p>
-                <div className="flex gap-3">
-                  <button
-                    onClick={() => setSuspect(null)}
-                    className="min-h-12 rounded-md border border-rail px-5 hover:border-dim"
-                  >
-                    Not yet
-                  </button>
-                  <BoardButton
-                    onClick={() => takeTurn({ type: "accuse", suspect })}
-                  >
-                    Arrest
-                  </BoardButton>
+              ) : picking === "thief" && phase === "yours" ? (
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <p className="text-lg font-semibold">Who took the red bag?</p>
+                  <div className="flex flex-wrap gap-3">
+                    {SUSPECTS.map((id) => (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => {
+                          setPicking(null);
+                          setSuspect(id);
+                        }}
+                        className="flex items-center gap-3 rounded-md border border-ink bg-sheet py-1 pr-4 pl-1 text-lg font-semibold transition-colors hover:bg-board"
+                      >
+                        <Portrait of={id} />
+                        {CAST[id].name}
+                      </button>
+                    ))}
+                    <PlainButton onClick={() => setPicking(null)}>
+                      Not yet
+                    </PlainButton>
+                  </div>
                 </div>
-              </div>
-            ) : phase === "call" ? (
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <p role="status" className="text-lg">
-                  On the phone with Savita in the control room. Ask her for a
-                  hint.
-                </p>
-                <BoardButton onClick={() => run.current?.abort()}>
-                  Hang up
-                </BoardButton>
-              </div>
-            ) : (
-              <div className="flex flex-col gap-3">
-                <div className="flex flex-wrap gap-2 text-sm">
-                  <ToolButton disabled={!canUseTools} onClick={startNote}>
-                    Take a note
-                  </ToolButton>
-                  <ToolButton
-                    disabled={!canUseTools}
-                    onClick={() => papers.current?.click()}
-                  >
-                    Show a paper
-                  </ToolButton>
-                  <ToolButton
-                    disabled={!canUseTools}
-                    onClick={phoneControlRoom}
-                  >
-                    Call the control room
-                  </ToolButton>
-                </div>
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                  <div className="flex shrink-0 gap-2">
+              ) : phase === "call" ? (
+                <CallPanel
+                  talking={savitaTalks}
+                  onHangUp={() => run.current?.abort()}
+                />
+              ) : (
+                <div className="flex flex-col gap-3">
+                  {ideas.length > 0 && (
+                    <div
+                      role="group"
+                      aria-label="Ideas"
+                      className="flex flex-wrap items-center gap-2 lg:hidden"
+                    >
+                      <p className="font-medium">Try asking</p>
+                      {ideas.map((idea) => (
+                        <button
+                          key={idea}
+                          type="button"
+                          lang={language}
+                          onClick={() => askIdea(idea)}
+                          className="min-h-11 rounded-md bg-board px-3 text-left leading-tight font-medium transition-colors not-first-of-type:max-lg:hidden hover:bg-ink hover:text-white"
+                        >
+                          {idea}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <div className="flex gap-2">
                     <p
                       role="status"
-                      className="relative grid min-h-14 flex-1 place-items-center overflow-hidden rounded-md bg-seat px-5 font-board text-lg font-bold sm:w-52"
+                      data-live={(!deaf && mic.on) || undefined}
+                      className="relative flex min-h-14 flex-1 items-center gap-3 overflow-hidden rounded-md border border-line bg-fold px-4 text-lg font-semibold data-live:border-red data-live:bg-red data-live:text-sheet"
                     >
                       <span
                         aria-hidden
-                        className="absolute inset-0 origin-left bg-board/30"
+                        className="absolute inset-0 origin-left bg-red-deep"
                         style={{ transform: `scaleX(${deaf ? 0 : mic.level})` }}
+                      />
+                      <Icon
+                        name={mic.on ? "mic" : "micOff"}
+                        className="relative size-6"
                       />
                       <span className="relative">
                         {ending
@@ -611,7 +892,9 @@ export function Player() {
                           : phase === "listening"
                             ? "Listening…"
                             : phase === "thinking"
-                              ? "They heard you…"
+                              ? reading
+                                ? "They are reading it…"
+                                : "They heard you…"
                               : !mic.on
                                 ? "Mic is off"
                                 : noting
@@ -621,49 +904,191 @@ export function Player() {
                                     : "Your turn, just talk"}
                       </span>
                     </p>
-                    <button
-                      onClick={mic.on ? mute : openMic}
-                      className="min-h-14 rounded-md border border-rail px-4 hover:border-dim"
-                    >
-                      {mic.on ? "Mute" : "Turn on mic"}
-                    </button>
+                    {noting ? (
+                      <PlainButton onClick={pauseStory}>Cancel</PlainButton>
+                    ) : (
+                      <PlainButton onClick={mic.on ? mute : openMic}>
+                        {mic.on ? "Mute" : "Turn on mic"}
+                      </PlainButton>
+                    )}
                   </div>
-                  <form onSubmit={send} className="flex min-w-0 flex-1 gap-2">
+                  <form onSubmit={send} className="flex min-w-0 gap-2">
                     <input
                       value={draft}
                       onChange={(event) => setDraft(event.target.value)}
                       maxLength={300}
-                      aria-label="Type your question"
-                      placeholder="Or type your question"
-                      className="min-h-14 min-w-0 flex-1 rounded-md border border-rail bg-seat px-4 placeholder:text-dim"
+                      aria-label={
+                        noting ? "Type your note" : "Type your question"
+                      }
+                      placeholder={
+                        noting ? "Or type your note" : "Or type your question"
+                      }
+                      className="min-h-12 min-w-0 flex-1 rounded-md border border-line bg-sheet px-4 text-lg placeholder:text-soft hover:border-ink"
                     />
-                    <button
-                      disabled={!canTalk || !draft.trim()}
-                      className="min-h-14 rounded-md border border-rail px-5 disabled:text-dim"
-                    >
-                      Ask
-                    </button>
+                    <PlainButton disabled={!canTalk || !draft.trim()}>
+                      {noting ? "Save" : "Ask"}
+                    </PlainButton>
                   </form>
+                  {noting ? (
+                    <div className="lg:min-h-24">
+                      <p className="text-soft">
+                        Only you see your notes. Nobody on the train hears this,
+                        and it is free.
+                      </p>
+                      {notes.length > 0 && (
+                        <div className="mt-2 max-lg:hidden">
+                          <Notebook notes={notes} />
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-4 gap-2 text-sm leading-tight lg:grid-cols-2">
+                      <ToolButton
+                        icon="note"
+                        disabled={!canUseTools}
+                        about={
+                          notes.length
+                            ? "Read or add one"
+                            : "Speak, and we write it"
+                        }
+                        onClick={startNote}
+                      >
+                        Take a note
+                      </ToolButton>
+                      <ToolButton
+                        icon="paper"
+                        disabled={!canUseTools}
+                        about="See how they react"
+                        onClick={() => {
+                          pauseStory();
+                          setPicking("paper");
+                        }}
+                      >
+                        Show a paper
+                      </ToolButton>
+                      <ToolButton
+                        icon="phone"
+                        disabled={!canUseTools}
+                        about="Savita helps, for free"
+                        onClick={phoneControlRoom}
+                      >
+                        Call for a hint
+                      </ToolButton>
+                      <ToolButton
+                        icon="arrest"
+                        ready={clues.length >= PROOF}
+                        disabled={!canUseTools}
+                        about={
+                          clues.length >= PROOF
+                            ? "You have the proof"
+                            : `Find ${PROOF} clues first`
+                        }
+                        onClick={() => {
+                          pauseStory();
+                          setPicking("thief");
+                        }}
+                      >
+                        Name the thief
+                      </ToolButton>
+                    </div>
+                  )}
                 </div>
-              </div>
-            )}
-          </div>
-        </section>
+              )}
+            </div>
+          </section>
+        )}
       </div>
+      {paperIsOut && ending && (
+        <FrontPage
+          paper={newspaper}
+          language={language}
+          ending={ending}
+          stamp={ENDINGS[ending].title}
+          open={paperOpen}
+          onClose={() => setPaperOpen(false)}
+          onAgain={playAgain}
+        />
+      )}
     </main>
   );
 }
 
-function BoardButton(props: React.ComponentProps<"button">) {
+function MainButton(props: React.ComponentProps<"button">) {
   return (
     <button
       {...props}
-      className="min-h-12 rounded-md bg-board px-6 font-board text-lg font-bold text-ink hover:brightness-110 disabled:opacity-60"
+      className="min-h-12 rounded-md bg-red px-6 text-lg font-semibold text-sheet transition-colors hover:bg-red-deep disabled:bg-soft"
     />
   );
 }
 
-function Intro(props: {
+function PlainButton(props: React.ComponentProps<"button">) {
+  return (
+    <button
+      {...props}
+      className="min-h-12 shrink-0 rounded-md border border-ink px-5 font-medium transition-colors hover:bg-fold disabled:border-line disabled:text-soft disabled:hover:bg-transparent"
+    />
+  );
+}
+
+function ToolButton({
+  icon,
+  about,
+  ready,
+  children,
+  ...props
+}: React.ComponentProps<"button"> & {
+  icon: React.ComponentProps<typeof Icon>["name"];
+  /** What it does. A phone has no room for it. */
+  about: string;
+  /** This is the next thing to do. */
+  ready?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      className={`flex min-h-12 flex-col items-center justify-center gap-1 rounded-md border px-1 py-1.5 transition-colors lg:flex-row lg:justify-start lg:gap-3 lg:px-3 enabled:hover:border-ink disabled:bg-transparent disabled:text-soft ${ready ? "border-ink bg-board" : "border-line bg-sheet"}`}
+      {...props}
+    >
+      <Icon
+        name={icon}
+        className="size-5 max-lg:[@media(max-height:700px)]:hidden lg:size-6"
+      />
+      <span className="text-center lg:text-left">
+        <span className="block font-semibold lg:text-base lg:leading-tight">
+          {children}
+        </span>
+        <span aria-hidden className="hidden lg:block">
+          {about}
+        </span>
+      </span>
+    </button>
+  );
+}
+
+const HOW_TO = [
+  "Talk to anyone, out loud. Each question takes the train one stop.",
+  `Find at least ${PROOF} clues.`,
+  "Name the thief before Virar.",
+];
+
+function HowTo({ className }: { className: string }) {
+  return (
+    <ol className={`gap-6 text-lg leading-snug ${className}`}>
+      {HOW_TO.map((step, index) => (
+        <li key={step} className="flex gap-3 max-lg:mt-2">
+          <span className="grid size-7 shrink-0 place-items-center rounded-full bg-ink text-base font-semibold text-white">
+            {index + 1}
+          </span>
+          {step}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** The side of the screen where the player gets ready. */
+function Setup(props: {
   language: Language;
   onLanguage: (language: Language) => void;
   onBegin: () => void;
@@ -671,27 +1096,26 @@ function Intro(props: {
   notice: string;
 }) {
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-8 px-4 py-10">
-      <div className="rounded-md bg-board px-6 py-5 text-ink sm:px-8">
-        <p className="font-board text-lg font-semibold">कहानी Live</p>
-        <h1 className="font-board text-4xl leading-tight font-extrabold text-balance sm:text-6xl sm:leading-none">
+    <section className="flex min-h-0 flex-col gap-6 px-4 py-6 lg:gap-5 xl:gap-6 lg:overflow-y-auto lg:px-1 lg:py-1">
+      <div>
+        <h1 className="font-display text-5xl leading-[1.02] text-balance 2xl:text-6xl">
           The last local to Virar
         </h1>
+        <p className="mt-3 max-w-[52ch] text-lg leading-normal text-soft">
+          A red bag has vanished on the last train of the night. You are the
+          detective, and Inspector Rao is with you.
+        </p>
+        <HowTo className="mt-4 lg:hidden" />
       </div>
-      <p className="max-w-xl text-lg leading-relaxed">
-        A red bag has vanished on the last train of the night. You are the
-        detective, and Inspector Rao is with you. Question Meera and Chotu out
-        loud, and name the thief before the train reaches Virar.
-      </p>
       <fieldset disabled={props.loading}>
-        <legend className="mb-3 text-dim">
+        <legend className="mb-3 font-semibold">
           Which language will you speak?
         </legend>
         <div className="flex flex-wrap gap-2">
           {Object.entries(LANGUAGE_NAMES).map(([code, name]) => (
             <label
               key={code}
-              className="flex min-h-11 cursor-pointer items-center rounded-md border border-rail px-4 has-checked:border-board has-checked:text-board has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-board"
+              className="flex min-h-11 cursor-pointer items-center rounded-md border border-line bg-sheet px-4 text-lg transition-colors hover:border-ink has-checked:border-red has-checked:bg-red has-checked:text-sheet has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-red"
             >
               <input
                 type="radio"
@@ -705,182 +1129,27 @@ function Intro(props: {
           ))}
         </div>
       </fieldset>
-      <Trailer silent={props.loading} />
-      <div className="flex flex-wrap items-center gap-4">
-        <BoardButton onClick={props.onBegin} disabled={props.loading}>
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+        <MainButton onClick={props.onBegin} disabled={props.loading}>
           {props.loading ? "Boarding…" : "Board the train"}
-        </BoardButton>
+        </MainButton>
         <Link
           href="/"
-          className="flex min-h-12 items-center text-dim underline underline-offset-4 hover:text-lamp"
+          className="flex min-h-12 items-center underline decoration-line underline-offset-4 hover:decoration-red"
         >
-          Listen to a scene
+          Back to all stories
         </Link>
-        <p className="text-sm text-dim">
-          All voices are AI, made with Sarvam Bulbul.
-        </p>
       </div>
+      <Trailer silent={props.loading} />
+      <p className="text-sm text-soft">
+        Use headphones for the best sound. All voices are AI, made with Sarvam
+        Bulbul.
+      </p>
       {props.notice && (
-        <p role="status" className="text-alarm">
+        <p role="status" className="font-medium text-red">
           {props.notice}
         </p>
       )}
-    </main>
-  );
-}
-
-/** The route line is the timer: every question moves the train one stop. */
-function Route({ asked }: { asked: number }) {
-  const left = MAX_QUESTIONS - asked;
-  return (
-    <header className="px-4 pt-4">
-      <div className="flex items-baseline justify-between gap-4">
-        <p className="rounded-sm bg-board px-3 font-board text-xl font-bold text-ink">
-          {STATIONS[asked]}
-        </p>
-        <p className="text-sm text-dim">
-          {left === 0
-            ? "Last stop"
-            : `${left} ${left === 1 ? "stop" : "stops"} to Virar`}
-        </p>
-      </div>
-      <ol aria-hidden className="mt-3 flex items-center">
-        {STATIONS.map((station, index) => (
-          <li
-            key={station}
-            className={`flex items-center ${index > 0 ? "flex-1" : ""}`}
-          >
-            {index > 0 && (
-              <span
-                className={`h-0.5 flex-1 ${index <= asked ? "bg-board" : "bg-rail"}`}
-              />
-            )}
-            <span
-              className={`size-2.5 rounded-full ${index <= asked ? "bg-board" : "bg-rail"}`}
-            />
-          </li>
-        ))}
-      </ol>
-    </header>
-  );
-}
-
-function Cast({ speaker }: { speaker: Character | null }) {
-  return (
-    <ul className="grid grid-cols-3 gap-2 md:grid-cols-1 md:gap-3">
-      {CHARACTERS.map((id) => (
-        <li
-          key={id}
-          aria-current={speaker === id || undefined}
-          className={`flex flex-col gap-1 rounded-md px-3 py-2 transition-colors md:flex-row md:items-center md:gap-3 ${speaker === id ? "bg-seat" : ""}`}
-        >
-          <span
-            aria-hidden
-            className={`grid size-9 shrink-0 place-items-center rounded-full font-board text-lg font-bold text-ink md:size-11 ${speaker === id ? "animate-pulse" : ""}`}
-            style={{ background: COLOUR[id] }}
-          >
-            {CAST[id].name.split(" ").at(-1)![0]}
-          </span>
-          <span className="min-w-0">
-            <span className="block text-sm leading-tight font-semibold md:text-base">
-              {CAST[id].name}
-            </span>
-            <span className="hidden text-sm text-dim md:block">
-              {CAST[id].role}
-            </span>
-          </span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function ClueBoard({ clues }: { clues: Clue[] }) {
-  return (
-    <section aria-label="Clues" className="md:px-3">
-      <h2 className="text-sm text-dim">
-        Clues {clues.length} of {CLUES.length}
-      </h2>
-      <ul className="mt-1 flex flex-wrap gap-x-4 gap-y-1 md:mt-3 md:flex-col md:gap-4">
-        {clues.map((clue) => (
-          <li key={clue}>
-            <span className="font-semibold text-board">
-              {CLUE_TEXT[clue].title}
-            </span>
-            <span className="hidden text-sm text-dim md:block">
-              {CLUE_TEXT[clue].detail}
-            </span>
-          </li>
-        ))}
-      </ul>
     </section>
-  );
-}
-
-function Notebook({ notes }: { notes: string[] }) {
-  return (
-    <section aria-label="Notebook" className="md:px-3">
-      <h2 className="text-sm text-dim">Your notes</h2>
-      <ul className="md:mt-3 md:flex md:flex-col md:gap-3">
-        {notes.map((note, index) => (
-          // A phone has room for the newest note only.
-          <li
-            key={index}
-            className="hidden truncate last:block md:block md:whitespace-normal"
-          >
-            {note}
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-function ToolButton(props: React.ComponentProps<"button">) {
-  return (
-    <button
-      type="button"
-      className="min-h-11 rounded-md border border-rail px-4 hover:border-dim disabled:text-dim"
-      {...props}
-    />
-  );
-}
-
-function ScriptLine({
-  entry,
-  spokenIn,
-  subtitles,
-}: {
-  entry: Entry;
-  spokenIn: Language;
-  subtitles: Language | "off";
-}) {
-  if ("savita" in entry)
-    return (
-      <li className="max-w-[62ch]">
-        <p className="text-sm text-board">Savita, control room</p>
-        <p className="text-lg leading-relaxed">{entry.savita}</p>
-      </li>
-    );
-  if ("you" in entry)
-    return (
-      <li className="ml-auto max-w-[85%] rounded-md bg-seat px-4 py-2 text-lg">
-        <span className="sr-only">You: </span>
-        {entry.you}
-      </li>
-    );
-  return (
-    <li className="max-w-[62ch]">
-      <p className="text-sm" style={{ color: COLOUR[entry.character] }}>
-        {CAST[entry.character].name}
-        {entry.emotion !== "calm" && (
-          <span className="text-dim"> · {entry.emotion}</span>
-        )}
-      </p>
-      <p className="text-lg leading-relaxed">{spoken(entry.text)}</p>
-      {subtitles !== "off" && subtitles !== spokenIn && (
-        <Subtitle line={entry} spoken={spokenIn} language={subtitles} />
-      )}
-    </li>
   );
 }

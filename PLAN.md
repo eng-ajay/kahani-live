@@ -12,14 +12,14 @@ A real-time voice app where the user plays a character in an audio drama. AI cha
 
 ## 3. MVP scope (must ship by Dec 30)
 
-- [ ] 1 polished story: e.g. *"Mumbai Local Mystery"* (detective, Hinglish)
-- [ ] 3–4 characters, each with its own voice + emotion range
-- [ ] Push-to-talk voice input (STT), Hindi/Hinglish/English
-- [ ] Story Director LLM with story state + branching (3+ endings)
-- [ ] Multi-voice emotional TTS playback (Bulbul v4 Pro)
-- [ ] Simple web UI: scene, character avatars, transcript, mic button
-- [ ] **Voice Lab tab** (test harness): compare voices/emotions, latency, STT round-trip accuracy
-- [ ] Feedback report for Sarvam team
+- [x] 1 polished story: e.g. *"Mumbai Local Mystery"* (detective, Hinglish)
+- [x] 3–4 characters, each with its own voice + emotion range
+- [x] Voice input (STT) without a button, in 11 languages
+- [x] Story Director LLM with story state + branching (3+ endings)
+- [x] Multi-voice emotional TTS playback (Bulbul v4 Pro)
+- [x] Simple web UI: scene, character avatars, transcript, mic button
+- [x] **Voice Lab** at `/lab`: compare voices/emotions, latency, STT round-trip accuracy
+- [x] Feedback report for Sarvam team: [docs/sarvam-feedback.md](docs/sarvam-feedback.md)
 - [ ] 2-min demo video
 
 **Stretch:** barge-in (interrupt characters), background music/SFX, second story (mythology), Tamil/Telugu, shareable episode recording.
@@ -118,10 +118,10 @@ Daily checkpoints from Sarvam (email/Discord) get their own card in that day's m
 Judges = 90% (pick track winners), leaderboard = 10%.
 
 - [ ] Repo **public**, at least one commit **every day** Dec 25–30 (scanner counts commit days + Sarvam products used in code)
-- [ ] Use multiple Sarvam products in code (STT, LLM, TTS, + Translate)
+- [x] Use multiple Sarvam products in code (STT, LLM, TTS, + Translate)
 - [ ] Daily posts on X/LinkedIn/Instagram tagging **@SarvamAI @SarvamForDevs**, log each via the update form
 - [ ] Send leaderboard updates with the Luma-registered email
-- [ ] Product feedback (+5 pts): https://tally.so/r/EqK2bo
+- [ ] Product feedback (+10 pts): https://tally.so/r/EqK2bo
 - [ ] Final submission per Discord instructions, before Dec 30 deadline
 
 ## 9. Risks

@@ -48,7 +48,7 @@ export type TtsLine = {
 
 /** Voices that Bulbul v4 Pro does not have. */
 const FLASH_VOICES =
-  /_(ml|or)_|^(nila_ta_customer|charan_te_companion|prajwal_kn_narration)$/;
+  /_(ml|or)_|^(meenakshi_ta_narration|charan_te_companion|prajwal_kn_narration)$/;
 
 /** Text as sent to Bulbul. Only v4 Pro understands tags, so other models get none. */
 function toScript(line: TtsLine, model: string): string {
@@ -128,13 +128,15 @@ export async function transcribe(
   audio: Blob,
   language: Language,
   signal?: AbortSignal,
+  /** transcribe writes English words in the script of the language. */
+  mode: "codemix" | "transcribe" = "codemix",
 ): Promise<string> {
   // Browsers send "audio/webm;codecs=opus". Only the first part is a file type.
   const type = audio.type.split(";")[0] || "audio/webm";
   const form = new FormData();
   form.set("file", new Blob([audio], { type }), `speech.${type.split("/")[1]}`);
   form.set("model", "saaras:v4");
-  form.set("mode", "codemix");
+  form.set("mode", mode);
   form.set("language_code", language);
   // No keyterms: with them, Saaras turns silence and noise into one of the terms.
 

@@ -29,6 +29,12 @@ async function cowork(path: string, body: object, signal: AbortSignal) {
   return response;
 }
 
+/** Sent with every case, because the reporter mixed these up. */
+const FACTS = `Facts for every paper: the stolen bag is red. Meera's dupatta is yellow, and only the thread on it is red. The advert is a plain joke that a reader gets at once: Chotu sells chai, or somebody on the train sells an ordinary thing. It never sells a clue, the bag or Meera's clothes.
+
+The finished game:
+`;
+
 /**
  * Asks our Sarvam Cowork reporter for tomorrow's front page. Takes 10 to 25
  * seconds. `npm run setup:newsroom` creates the reporter.
@@ -50,7 +56,7 @@ export async function writeNewspaper(
       message: {
         id: crypto.randomUUID(),
         role: "user",
-        parts: [{ type: "text", text: JSON.stringify(notes) }],
+        parts: [{ type: "text", text: FACTS + JSON.stringify(notes) }],
       },
     },
     signal,
@@ -60,7 +66,10 @@ export async function writeNewspaper(
   // Sarvam has already checked against the schema in setup-newsroom.mjs.
   for (const line of (await reply.text()).split("\n")) {
     if (!line.startsWith("data: {")) continue;
-    const event = JSON.parse(line.slice(6));
+    // The reporter sometimes writes \" where it means a plain quote mark.
+    const event = JSON.parse(line.slice(6), (_, value) =>
+      typeof value === "string" ? value.replaceAll('\\"', '"') : value,
+    );
     if (event.type === "data-output") return event.data.output;
   }
   throw new Error("The reporter wrote nothing");

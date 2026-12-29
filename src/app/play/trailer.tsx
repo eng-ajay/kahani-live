@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Icon } from "@/components/icons";
 import type { Language } from "@/lib/sarvam";
 import { LANGUAGE_NAMES } from "@/lib/story";
 
@@ -33,8 +34,8 @@ export function Trailer({ silent }: { silent: boolean }) {
   }
 
   return (
-    <div role="group" aria-label="Trailer" className="text-dim">
-      <p className="mb-3">Hear the trailer, 15 seconds</p>
+    <div role="group" aria-label="Trailer">
+      <p className="mb-3 font-semibold">Hear the trailer, 15 seconds</p>
       <audio
         ref={audio}
         onPause={() => setPlaying(null)}
@@ -47,11 +48,12 @@ export function Trailer({ silent }: { silent: boolean }) {
             aria-pressed={playing === language}
             disabled={silent}
             onClick={() => toggle(language)}
-            className="flex min-h-11 items-center gap-2 rounded-md border border-rail px-4 text-lamp hover:border-dim aria-pressed:border-board"
+            className="flex min-h-11 items-center gap-2 rounded-md border border-line bg-sheet pr-4 pl-3 text-lg transition-colors hover:border-ink aria-pressed:border-red"
           >
-            <span aria-hidden className="text-xs text-board">
-              {playing === language ? "■" : "▶"}
-            </span>
+            <Icon
+              name={playing === language ? "stop" : "play"}
+              className="size-4 text-red"
+            />
             {LANGUAGE_NAMES[language]}
           </button>
         ))}

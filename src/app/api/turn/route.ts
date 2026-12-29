@@ -115,11 +115,18 @@ async function play(
   if (confirming && (await confirmsArrest(heard, confirming, signal)))
     return { ...(await arrest(confirming)), heard };
 
-  // Anyone can bring a paper, so it earns no clue and nobody tells one.
-  const missing = paper ? [] : CLUES.filter((clue) => !clues.includes(clue));
-  const reply = await answer(heard, language, history, missing, signal);
-  // On the last stop the player still gets to confirm an accusation.
-  if (reply.accuses || !isLastStop(asked + 1))
+  const missing = CLUES.filter((clue) => !clues.includes(clue));
+  const reply = await answer(
+    heard,
+    language,
+    history,
+    missing,
+    paper !== null,
+    signal,
+  );
+  // A paper is free: the train does not move. On the last stop the player still
+  // gets to confirm an accusation.
+  if (paper || reply.accuses || !isLastStop(asked + 1))
     return { ...turn, heard, ...reply };
 
   const soFar: HistoryLine[] = [

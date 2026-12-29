@@ -25,13 +25,17 @@ export const CAST: Record<Character, { name: string; role: string }> = {
 
 /** Voices that speak the language natively: Rao, Meera, Chotu. */
 const VOICES: Record<Language, [rao: string, meera: string, chotu: string]> = {
-  "hi-IN": ["mukul_hi_suspense", "simran_hi_conversation", "chirag_hi_social"],
+  "hi-IN": ["mukul_hi_suspense", "sarika_hi_conversation", "vipul_hi_social"],
   "en-IN": [
-    "rustom_en_suspense",
+    "girish_en_documentary",
     "simran_en_conversation",
     "dev_en_conversational",
   ],
-  "ta-IN": ["aravind_ta_suspense", "nila_ta_customer", "vijay_ta_narration"],
+  "ta-IN": [
+    "gokul_ta_narration",
+    "meenakshi_ta_narration",
+    "vijay_ta_narration",
+  ],
   "te-IN": [
     "tarun_te_narration",
     "kavitha_te_conversation",
@@ -89,13 +93,97 @@ export const CLUE_TEXT: Record<Clue, { title: string; detail: string }> = {
   },
   red_thread: {
     title: "Red thread",
-    detail: "From the bag. It was stuck on Meera's dupatta.",
+    detail: "A thread from the red bag was stuck on Meera's dupatta.",
   },
   wrong_time: {
     title: "Two stories",
     detail: "Meera says she boarded at Andheri. Chotu sold her chai at Dadar.",
   },
 };
+
+/** Where to look for a clue that is not found yet. */
+export const LEADS: Record<Clue, string> = {
+  torn_ticket: "Somebody saw something",
+  red_thread: "Look closely at their clothes",
+  wrong_time: "Check where they got on",
+};
+
+/** Papers the player can show. Two of them come with a clue. */
+export const PAPERS: { title: string; file: string; needs?: Clue }[] = [
+  { title: "Lost bag report", file: "/papers/lost-bag.png" },
+  {
+    title: "Torn ticket",
+    file: "/papers/torn-ticket.png",
+    needs: "torn_ticket",
+  },
+  {
+    title: "Chotu's chai book",
+    file: "/papers/chai-book.png",
+    needs: "wrong_time",
+  },
+];
+
+/** Ideas for a player who does not know what to ask. Each one can earn a clue. */
+export const IDEAS: Record<Language, Record<Clue, string>> = {
+  "hi-IN": {
+    torn_ticket: "छोटू, तुमने क्या देखा?",
+    red_thread: "छोटू, मीरा के दुपट्टे पर क्या लगा है?",
+    wrong_time: "मीरा, तुम किस station से चढ़ी थी?",
+  },
+  "en-IN": {
+    torn_ticket: "Chotu, what did you see?",
+    red_thread: "Chotu, what is that on Meera's dupatta?",
+    wrong_time: "Meera, where did you get on?",
+  },
+  "ta-IN": {
+    torn_ticket: "சோட்டு, நீ என்ன பார்த்த?",
+    red_thread: "சோட்டு, மீரா dupatta-ல என்ன ஒட்டியிருக்கு?",
+    wrong_time: "மீரா, நீங்க எந்த station-ல ஏறினீங்க?",
+  },
+  "te-IN": {
+    torn_ticket: "ఛోటూ, నువ్వు ఏం చూశావు?",
+    red_thread: "ఛోటూ, మీరా dupatta మీద ఏముంది?",
+    wrong_time: "మీరా, మీరు ఏ station-లో ఎక్కారు?",
+  },
+  "bn-IN": {
+    torn_ticket: "ছোটু, তুমি কী দেখেছ?",
+    red_thread: "ছোটু, মীরার ওড়নায় কী লেগে আছে?",
+    wrong_time: "মীরা, আপনি কোন station থেকে উঠেছেন?",
+  },
+  "mr-IN": {
+    torn_ticket: "छोटू, तू काय पाहिलंस?",
+    red_thread: "छोटू, मीराच्या ओढणीला काय लागलंय?",
+    wrong_time: "मीरा, तुम्ही कोणत्या station वर चढलात?",
+  },
+  "gu-IN": {
+    torn_ticket: "છોટુ, તેં શું જોયું?",
+    red_thread: "છોટુ, મીરાના દુપટ્ટા પર શું લાગ્યું છે?",
+    wrong_time: "મીરા, તમે કયા station થી ચઢ્યાં?",
+  },
+  "kn-IN": {
+    torn_ticket: "ಛೋಟು, ನೀನು ಏನು ನೋಡಿದೆ?",
+    red_thread: "ಛೋಟು, ಮೀರಾ dupatta ಮೇಲೆ ಏನಿದೆ?",
+    wrong_time: "ಮೀರಾ, ನೀವು ಯಾವ station-ನಲ್ಲಿ ಹತ್ತಿದ್ರಿ?",
+  },
+  "ml-IN": {
+    torn_ticket: "ഛോട്ടു, നീ എന്താ കണ്ടത്?",
+    red_thread: "ഛോട്ടു, മീരയുടെ dupatta-യിൽ എന്താ?",
+    wrong_time: "മീര, നിങ്ങൾ ഏത് station-ൽ നിന്നാ കയറിയത്?",
+  },
+  "pa-IN": {
+    torn_ticket: "ਛੋਟੂ, ਤੂੰ ਕੀ ਦੇਖਿਆ?",
+    red_thread: "ਛੋਟੂ, ਮੀਰਾ ਦੀ ਚੁੰਨੀ 'ਤੇ ਕੀ ਲੱਗਿਆ ਹੈ?",
+    wrong_time: "ਮੀਰਾ, ਤੁਸੀਂ ਕਿਹੜੇ station ਤੋਂ ਚੜ੍ਹੇ ਸੀ?",
+  },
+  "od-IN": {
+    torn_ticket: "ଛୋଟୁ, ତୁମେ କଣ ଦେଖିଲ?",
+    red_thread: "ଛୋଟୁ, ମୀରାଙ୍କ ଓଢ଼ଣୀରେ କଣ ଲାଗିଛି?",
+    wrong_time: "ମୀରା, ଆପଣ କେଉଁ station ରୁ ଚଢ଼ିଲେ?",
+  },
+};
+
+/** Clues that are enough to prove it. */
+export const PROOF = 2;
 
 export const LANGUAGE_NAMES: Record<Language, string> = {
   "hi-IN": "हिन्दी",

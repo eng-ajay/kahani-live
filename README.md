@@ -2,6 +2,8 @@
 
 **Live interactive audio drama in Indian languages, powered by Sarvam AI (Bulbul v4 Pro).**
 
+**Play it now: [kahani-live.vercel.app](https://kahani-live.vercel.app)**. Allow the microphone and talk.
+
 Built for the [Sarvam Year-End Hackathon](https://www.sarvam.ai/year-end-hackathon) (Dec 25 – 30), **Beta Testers track**.
 
 ## The idea
@@ -16,7 +18,7 @@ A radio drama where **you are a character**. You speak, and the AI characters re
 Mic → Saaras (saaras:v4) → Story director (sarvam-105b-conversations) → Bulbul (bulbul:v4-pro) → Speaker
 ```
 
-1. **Listen**: tap to speak. Saaras turns your voice into text and keeps mixed speech such as Hinglish.
+1. **Listen**: just talk, no button. You can also interrupt. Saaras turns your voice into text and keeps mixed speech such as Hinglish.
 2. **Direct**: Sarvam 105B plays the characters. It returns each line as JSON: `{character, emotion, text, english}`.
 3. **Perform**: every character has their own Bulbul v4 Pro voice, and each line carries an emotion tag.
 4. **Branch**: clues, the arrest and the four endings are decided in our code, not by the model.
@@ -32,8 +34,8 @@ Mic → Saaras (saaras:v4) → Story director (sarvam-105b-conversations) → Bu
 | Bulbul | Gives each character a voice and emotions, streamed | `src/app/api/tts/route.ts` |
 | Mayura / Sarvam Translate | Subtitles in any of the 11 languages | `src/app/api/translate/route.ts` |
 | Dictate | "Take a note": your spoken note as clean text, names spelled right | `src/app/api/note/route.ts` |
-| Document AI | "Show a paper": photograph a ticket, and the characters react to it | `readPaper` in `src/lib/sarvam.ts` |
-| Voice Agents | "Call the control room": phone Savita for one hint | `src/app/play/control-room.ts` |
+| Document AI | "Show a paper": pick a paper from the story or your own photo, and the characters react to it | `readPaper` in `src/lib/sarvam.ts` |
+| Voice Agents | "Call for a hint": phone Savita in the control room for one hint | `src/app/play/control-room.ts` |
 | Cowork | A reporter agent writes tomorrow's front page about your case | `src/lib/newsroom.ts`, `scripts/setup-newsroom.mjs` |
 | Content Studio | Dubs the trailer, with the voices kept | `scripts/dub-trailer.mjs`, `public/trailer/` |
 
@@ -46,23 +48,35 @@ You can play in Hindi, English, Tamil, Telugu, Bengali, Marathi, Gujarati, Kanna
 | Path | What it does |
 |------|--------------|
 | `src/app/play/player.tsx` | The game screen, at `/play` |
-| `src/app/page.tsx` | A scene to listen to, at `/` |
+| `src/app/page.tsx` | The home page, at `/` |
+| `src/app/lab/` | Voice Lab, at `/lab`: say any line, time it, and see what Saaras heard |
+| `src/components/` | The carriage, and the characters as moving drawings |
 | `src/app/api/turn/route.ts` | One turn: voice or text in, the characters' lines out |
 | `src/app/api/tts/route.ts` | One line in, MP3 out |
 | `src/lib/director.ts` | Prompts, clue rules and endings |
 | `src/lib/story.ts` | Cast, voices, stations and shared types |
 | `src/lib/sarvam.ts` | All Sarvam API calls |
 
-Stack: Next.js (App Router, TypeScript, Tailwind), deployed on Vercel.
+Stack: Next.js (App Router, TypeScript, Tailwind), deployed on Vercel in Mumbai (`vercel.json`), close to the players and to Sarvam. From the US region, each reply took about 1.4 seconds longer in our test.
 
 ## Run locally
 
+You need Node.js 20 or newer and a [Sarvam API key](https://indus.sarvam.ai/key-management).
+
 ```bash
-cp .env.example .env.local   # add SARVAM_API_KEY
 npm install
-npm run setup:newsroom      # prints SARVAM_NEWSROOM_AGENT_ID for .env.local
-npm run dev                  # http://localhost:3000
+cp .env.example .env.local   # add SARVAM_API_KEY
+npm run dev                  # http://localhost:3000/play
 ```
+
+That is enough to play the whole case. Two extras need their own settings in `.env.local`:
+
+| Extra             | Settings                                                                                          | How to get them                                                  |
+| ----------------- | ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Morning newspaper | `SARVAM_NEWSROOM_AGENT_ID`                                                                        | Run `npm run setup:newsroom`. It prints the ID.                  |
+| Control room call | `SARVAM_VOICE_AGENTS_KEY`, `SARVAM_ORG_ID`, `SARVAM_WORKSPACE_ID`, `SARVAM_CONTROL_ROOM_AGENT_ID` | Make an agent in Sarvam Voice Agents, then copy its IDs and key. |
+
+On Vercel, add the same settings under Environment Variables, then deploy `main`.
 
 See [PLAN.md](PLAN.md) for the full plan, tasks and team split.
 

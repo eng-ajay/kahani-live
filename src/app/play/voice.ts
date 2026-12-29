@@ -43,9 +43,22 @@ export class Voice {
   private ended = false;
   private onChange = () => {};
 
-  constructor(line: Line, language: Language, signal: AbortSignal) {
+  /** Resolves when the whole line has loaded, or failed. */
+  private loaded: Promise<void> = Promise.resolve();
+
+  /**
+   * Waits until the voice before it has loaded. Bulbul counts how many we ask
+   * for at once, over all players.
+   */
+  constructor(
+    line: Line,
+    language: Language,
+    signal: AbortSignal,
+    before?: Voice,
+  ) {
     this.ready = new Promise((resolve) => {
-      this.load(line, language, signal, () => resolve(true))
+      this.loaded = (before?.loaded ?? Promise.resolve())
+        .then(() => this.load(line, language, signal, () => resolve(true)))
         .catch(() => {})
         .finally(() => {
           this.ended = true;
@@ -86,16 +99,21 @@ export class Voice {
   }
 
   /** Resolves when the line ends or is cut off. */
-  play(context: AudioContext, signal: AbortSignal): Promise<void> {
+  play(output: AudioNode, signal: AbortSignal): Promise<void> {
+    const context = output.context as AudioContext;
     return new Promise((resolve) => {
+      const volume = context.createGain();
+      volume.connect(output);
       const sources = new Set<AudioBufferSourceNode>();
       let next = 0;
       let at = 0;
       const finish = () => {
         this.onChange = () => {};
+        // A voice that stops at full volume makes a click, so it fades first.
+        volume.gain.setTargetAtTime(0, context.currentTime, 0.008);
         for (const source of sources) {
           source.onended = null;
-          source.stop();
+          source.stop(context.currentTime + 0.05);
         }
         sources.clear();
         signal.removeEventListener("abort", finish);
@@ -108,7 +126,7 @@ export class Voice {
           buffer.copyToChannel(chunk, 0);
           const source = context.createBufferSource();
           source.buffer = buffer;
-          source.connect(context.destination);
+          source.connect(volume);
           at = Math.max(at, context.currentTime + 0.1);
           source.start(at);
           at += buffer.duration;
