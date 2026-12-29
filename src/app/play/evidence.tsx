@@ -1,5 +1,4 @@
-import type { Language } from "@/lib/sarvam";
-import { CLUES, CLUE_TEXT, IDEAS, LEADS, PROOF, type Clue } from "@/lib/story";
+import { CLUES, CLUE_TEXT, LEADS, PROOF, type Clue } from "@/lib/story";
 
 /** The things on the detective's tray, in a 72 x 56 box. */
 const DRAWINGS: Record<Clue, React.ReactNode> = {
@@ -80,101 +79,88 @@ const TINT: Record<Clue, string> = {
 export function Evidence({
   clues,
   questions,
-  language,
-  onAsk,
+  onLook,
 }: {
   clues: Clue[];
   /** How many the player can still ask. */
   questions: number;
-  language: Language;
-  /** Set when the player may want a question to ask. */
-  onAsk?: (idea: string) => void;
+  /** The player wants to see a clue in the coach again. */
+  onLook: (clue: Clue) => void;
 }) {
   return (
-    <section aria-label="Clues" className="min-w-0 flex-1">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 text-sm lg:text-base">
+    <section
+      aria-label="Clues"
+      className="hud-touch hud-panel w-full p-2.5 lg:w-72 lg:p-4"
+    >
+      <div className="flex items-baseline justify-between gap-4 text-sm lg:text-base">
         <h2 className="font-semibold">
           Clues {clues.length} of {CLUES.length}
-          <span className="ml-3 font-normal text-soft max-sm:hidden">
-            {clues.length < PROOF
-              ? `Find ${PROOF}, then name the thief`
-              : "Enough proof. Name the thief"}
-          </span>
         </h2>
         <p className="text-soft">
-          <strong className="font-semibold text-ink">{questions}</strong>{" "}
+          <strong className="font-semibold text-ink tabular-nums">
+            {questions}
+          </strong>{" "}
           {questions === 1 ? "question" : "questions"} left
         </p>
       </div>
       <ul
-        className={`mt-1 grid grid-cols-3 gap-2 lg:mt-2 lg:gap-4 ${clues.length ? "" : "max-lg:[@media(max-height:700px)]:hidden"}`}
+        className={`mt-1.5 grid grid-cols-3 gap-2 lg:grid-cols-1 ${clues.length ? "" : "max-lg:hidden"}`}
       >
-        {CLUES.map((clue) =>
-          clues.includes(clue) ? (
-            <li
-              key={clue}
-              className={`clue-card @container rounded-md border border-ink px-2 py-1 lg:p-3 ${TINT[clue]}`}
-            >
-              {/* The detail shows only where the card has room for it. */}
-              <div className="flex items-center gap-2 @min-[11.5rem]:items-start @min-[11.5rem]:gap-3">
+        {CLUES.map((clue) => (
+          <li key={clue}>
+            {clues.includes(clue) ? (
+              <button
+                type="button"
+                onClick={() => onLook(clue)}
+                className={`clue-card arrive flex w-full items-center gap-2 px-2 py-1.5 text-left text-print lg:gap-3 lg:p-2.5 ${TINT[clue]}`}
+              >
                 <svg
                   aria-hidden
                   viewBox="0 0 72 56"
-                  className="w-9 shrink-0 @min-[11.5rem]:w-14"
+                  className="w-8 shrink-0 max-sm:hidden lg:w-12"
                 >
                   {DRAWINGS[clue]}
                 </svg>
-                <div className="min-w-0">
-                  <p className="text-sm leading-tight font-semibold lg:text-base lg:leading-tight">
+                <span className="min-w-0">
+                  <span className="block text-sm leading-tight font-semibold lg:text-base lg:leading-tight">
                     {CLUE_TEXT[clue].title}
-                  </p>
-                  <p className="mt-1 hidden text-sm leading-snug text-soft @min-[11.5rem]:block">
-                    {CLUE_TEXT[clue].detail}
-                  </p>
-                </div>
-              </div>
-            </li>
-          ) : (
-            <li
-              key={clue}
-              className="grid min-h-10 max-lg:[@media(max-height:700px)]:min-h-7 lg:min-h-24"
-            >
-              {onAsk && (
-                <button
-                  type="button"
-                  onClick={() => onAsk(IDEAS[language][clue])}
-                  className="flex flex-col justify-center gap-1 rounded-md border border-ink bg-board px-3 py-2 text-left leading-tight transition-colors hover:bg-ink hover:text-white max-lg:hidden"
-                >
-                  <span className="text-sm">Try asking</span>
-                  <span lang={language} className="font-semibold">
-                    {IDEAS[language][clue]}
                   </span>
-                </button>
-              )}
-              <p
-                className={`grid place-items-center rounded-md border border-dashed border-line px-2 text-center text-sm leading-tight text-soft ${onAsk ? "lg:hidden" : ""}`}
-              >
+                  <span className="mt-0.5 hidden text-sm leading-snug text-print/75 lg:block">
+                    {CLUE_TEXT[clue].detail}
+                  </span>
+                </span>
+              </button>
+            ) : (
+              <p className="clue-slot grid min-h-10 place-items-center px-3 text-center text-sm leading-tight text-soft lg:min-h-13 lg:justify-items-start lg:text-left">
                 <span className="lg:hidden">Not found yet</span>
                 <span className="max-lg:hidden">{LEADS[clue]}</span>
               </p>
-            </li>
-          ),
-        )}
+            )}
+          </li>
+        ))}
       </ul>
+      <p className="mt-2 text-sm text-soft max-lg:hidden">
+        {clues.length < PROOF
+          ? `Find ${PROOF}, then name the thief.`
+          : "Enough proof. Name the thief."}
+      </p>
     </section>
   );
 }
 
-/** A phone shows the newest note only. A computer shows all while writing one. */
+/** A phone shows the newest note only. */
 export function Notebook({ notes }: { notes: string[] }) {
   return (
-    <section aria-label="Notebook" className="min-w-0">
+    <section
+      aria-label="Notebook"
+      className="hud-touch hud-panel mt-2 w-full min-w-0 px-2.5 py-2 lg:mt-3 lg:w-72 lg:p-4"
+    >
       <h2 className="text-sm font-semibold lg:text-base">Your notes</h2>
-      <ul className="lg:mt-1 lg:max-h-24 lg:overflow-y-auto">
+      <ul className="lg:mt-1">
         {notes.map((note, index) => (
           <li
             key={index}
-            className="hidden truncate border-b border-line py-1 last:block lg:block lg:whitespace-normal"
+            className="hidden truncate border-b border-line py-1 text-soft last:block lg:block lg:whitespace-normal"
           >
             {note}
           </li>

@@ -1,15 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { addWorklet } from "./speaker";
 import { SpeechDetector } from "./speech-detector";
 
 const WORKLET = `registerProcessor("tap", class extends AudioWorkletProcessor {
   frame = new Float32Array(1024);
   filled = 0;
+  played = 0;
+  constructor() {
+    super();
+    this.port.onmessage = ({ data: game }) =>
+      game.onmessage = ({ data }) => this.played = data;
+  }
   process([[channel]]) {
     if (!channel) return true;
     this.frame.set(channel, this.filled);
     this.filled += channel.length;
     if (this.filled === this.frame.length) {
-      this.port.postMessage(this.frame.slice());
+      this.port.postMessage({ frame: this.frame.slice(), played: this.played });
       this.filled = 0;
     }
     return true;
@@ -18,6 +25,9 @@ const WORKLET = `registerProcessor("tap", class extends AudioWorkletProcessor {
 
 /** off: ignore the mic. strict: characters are speaking. */
 export type MicMode = "off" | "strict" | "open";
+
+/** A piece of the mic, and how loud the game was at that same moment. */
+type Heard = { frame: Float32Array; played: number };
 
 type Session = {
   stream: MediaStream;
@@ -29,7 +39,12 @@ type Session = {
 /** Listens all the time. Calls back when the player starts and stops talking. */
 export function useMic(
   mode: MicMode,
-  handlers: { onStart: () => void; onStop: (clip: Blob) => void },
+  handlers: {
+    onStart: () => void;
+    onStop: (clip: Blob) => void;
+    /** Tells how loud the game itself is. */
+    game: () => Promise<MessagePort> | undefined;
+  },
 ) {
   const [level, setLevel] = useState(0);
   const [on, setOn] = useState(false);
@@ -66,17 +81,15 @@ export function useMic(
     const mine = ++opening.current;
     const stream = await navigator.mediaDevices.getUserMedia({
       audio: {
-        echoCancellation: true,
+        // All that this computer plays, where the browser can. An older browser
+        // reads the word as a plain yes.
+        echoCancellation: { ideal: "all" as unknown as boolean },
         noiseSuppression: true,
         autoGainControl: false, // It would turn a fan up to the level of a voice.
       },
     });
     const context = new AudioContext();
-    const url = URL.createObjectURL(
-      new Blob([WORKLET], { type: "text/javascript" }),
-    );
-    await context.audioWorklet.addModule(url);
-    URL.revokeObjectURL(url);
+    await addWorklet(context, WORKLET);
     if (mine !== opening.current) {
       void context.close();
       stream.getTracks().forEach((track) => track.stop());
@@ -88,14 +101,19 @@ export function useMic(
     const detector = new SpeechDetector(context.sampleRate);
     detector.strict = latest.current.mode === "strict";
     let frames = 0;
-    tap.port.onmessage = ({ data }: MessageEvent<Float32Array>) => {
+    tap.port.onmessage = ({ data }: MessageEvent<Heard>) => {
       if (latest.current.mode === "off") return;
-      const change = detector.push(data);
+      const change = detector.push(data.frame, data.played);
       if (++frames % 3 === 0) setLevel(Math.min(1, detector.level * 6));
       if (change === "start") latest.current.onStart();
       if (change === "stop") latest.current.onStop(detector.clip());
     };
     source.connect(tap);
+    // Without it the detector still works, as it did before.
+    latest.current
+      .game()
+      ?.then((port) => tap.port.postMessage(port, [port]))
+      .catch(() => {});
     session.current = { stream, context, tap, detector };
     setOn(true);
   }

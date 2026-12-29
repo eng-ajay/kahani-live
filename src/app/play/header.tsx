@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Logo } from "@/components/logo";
 import { LedSign, MARATHI, RouteMap } from "@/components/sign";
 import { MAX_QUESTIONS, STATIONS } from "@/lib/story";
 
@@ -7,11 +7,17 @@ export function Header({
   asked,
   standing,
   found,
+  onLeave,
+  children,
 }: {
   asked: number;
   standing: boolean;
   /** The title of a clue that was found just now. */
   found?: string;
+  /** Set while a story is on. Asks before the player leaves it. */
+  onLeave?: () => void;
+  /** Sound, languages and the script. */
+  children?: React.ReactNode;
 }) {
   const next = asked + 1;
   const words = found
@@ -26,20 +32,13 @@ export function Header({
             ...(next === MAX_QUESTIONS ? ["Last question"] : []),
           ];
   return (
-    <header className="px-4 pt-3 pb-3 lg:px-8 lg:pt-4 lg:pb-4">
-      <div className="flex items-center gap-4 lg:gap-8">
-        <Link
-          href="/"
-          className="shrink-0 font-display text-2xl leading-none whitespace-nowrap lg:text-3xl"
-        >
-          <span lang="hi">कहानी</span>{" "}
-          <span className="font-press text-xl text-red italic lg:text-2xl">
-            Live
-          </span>
-        </Link>
+    <header className="hud-top shrink-0 px-4 pt-3 pb-2 lg:px-8 lg:pt-5">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 lg:flex-nowrap lg:gap-x-8">
+        <Logo onLeave={onLeave} />
         <LedSign words={words} />
+        {children && <div className="w-full lg:w-auto">{children}</div>}
       </div>
-      <RouteMap asked={asked} />
+      {!standing && <RouteMap asked={asked} />}
     </header>
   );
 }

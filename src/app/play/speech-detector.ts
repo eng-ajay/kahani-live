@@ -7,6 +7,13 @@ const MAX_MS = 25_000; // Saaras takes at most 30 seconds.
 const BEFORE_MS = 700; // Kept from before the first loud moment, so no word is cut.
 const WAV_RATE = 16_000;
 
+/** What the game plays reaches the mic up to this much later. */
+const ECHO_DELAY_MS = 400;
+/** This much is compared to tell an echo from the player. */
+const ECHO_LOOK_MS = 650;
+/** Quieter than this, the game cannot be heard in the mic. */
+const SILENT = 0.002;
+
 const loudness = (frame: Float32Array) =>
   Math.sqrt(
     frame.reduce((sum, value) => sum + value * value, 0) / frame.length,
@@ -41,6 +48,23 @@ function isVoice(samples: Float32Array, rate: number): boolean {
   return false;
 }
 
+/** How well b follows a, from -1 to 1. */
+function likeness(a: number[], b: number[]): number {
+  const mean = (list: number[]) =>
+    list.reduce((sum, value) => sum + value, 0) / list.length;
+  const [meanA, meanB] = [mean(a), mean(b)];
+  let both = 0;
+  let sumA = 0;
+  let sumB = 0;
+  for (let i = 0; i < a.length; i++) {
+    const [da, db] = [a[i] - meanA, b[i] - meanB];
+    both += da * db;
+    sumA += da * da;
+    sumB += db * db;
+  }
+  return sumA && sumB ? both / Math.sqrt(sumA * sumB) : 0;
+}
+
 /** Finds where the player starts and stops talking. Feed it every mic frame. */
 export class SpeechDetector {
   /** Set while characters speak, so their echo does not count as the player. */
@@ -54,6 +78,9 @@ export class SpeechDetector {
   private before: Float32Array[] = [];
   private speech: Float32Array[] = [];
   private recent: number[] = [];
+  /** The last moments of the mic, and of the game's own sound. */
+  private heardLevels: number[] = [];
+  private playedLevels: number[] = [];
   private previous: Float32Array = new Float32Array(0);
 
   constructor(private readonly rate: number) {}
@@ -61,9 +88,33 @@ export class SpeechDetector {
   private ms = (frames: Float32Array[]) =>
     (frames.reduce((sum, frame) => sum + frame.length, 0) / this.rate) * 1000;
 
-  push(frame: Float32Array): "start" | "stop" | null {
+  /**
+   * True when the mic hears the game and not the player: it gets loud and quiet
+   * just as the game does, a little later, and it is not louder than the game.
+   */
+  private isEcho(played: number, ms: number): boolean {
+    const look = Math.round(ECHO_LOOK_MS / ms);
+    const delays = Math.round(ECHO_DELAY_MS / ms);
+    this.heardLevels.push(this.level);
+    this.playedLevels.push(played);
+    if (this.heardLevels.length > look) this.heardLevels.shift();
+    if (this.playedLevels.length > look + delays) this.playedLevels.shift();
+    const loudest = Math.max(...this.playedLevels);
+    if (loudest < SILENT || this.level > loudest) return false;
+    const { length } = this.heardLevels;
+    for (let delay = 0; this.playedLevels.length - delay >= length; delay++) {
+      const end = this.playedLevels.length - delay;
+      const part = this.playedLevels.slice(end - length, end);
+      if (likeness(part, this.heardLevels) > 0.8) return true;
+    }
+    return false;
+  }
+
+  /** `played` is how loud the game itself is right now. */
+  push(frame: Float32Array, played = 0): "start" | "stop" | null {
     const ms = this.ms([frame]);
     this.level = loudness(frame);
+    const echo = this.isEcho(played, ms);
 
     // Speech has gaps and a fan has none, so the quietest recent moment is noise.
     this.recent.push(this.level);
@@ -81,16 +132,13 @@ export class SpeechDetector {
     both.set(frame, this.previous.length);
     this.previous = frame;
     const heard = (least: number) =>
-      this.level > least && isVoice(both, this.rate);
+      !echo && this.level > least && isVoice(both, this.rate);
 
     if (!this.talking) {
       this.before.push(frame);
       while (this.ms(this.before) > BEFORE_MS + this.loudMs)
         this.before.shift();
-      this.loudMs = Math.max(
-        0,
-        this.loudMs + (heard(limit) ? ms : -ms / 2),
-      );
+      this.loudMs = Math.max(0, this.loudMs + (heard(limit) ? ms : -ms / 2));
       if (this.loudMs < (this.strict ? 300 : 120)) return null;
       this.talking = true;
       this.quietMs = this.loudMs = 0;

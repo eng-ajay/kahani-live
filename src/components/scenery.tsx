@@ -3,14 +3,8 @@
 /** The night outside the windows. The train really stops at each station. */
 import { useEffect, useRef } from "react";
 import { STATIONS } from "@/lib/story";
+import { CRUISE, Ride } from "./coach/ride";
 import { MARATHI } from "./sign";
-
-/** Speed between stations, in drawing units a second. */
-const CRUISE = 620;
-const BRAKE_SECONDS = 4;
-const HOLD_SECONDS = 2.4;
-const START_SECONDS = 3.5;
-const BRAKE_WAY = (CRUISE * BRAKE_SECONDS) / 2;
 
 /** One stretch of the city, drawn twice so that it can loop. */
 function City({ near = false }: { near?: boolean }) {
@@ -116,17 +110,12 @@ function Platform({ asked }: { asked: number }) {
 
 export function Scenery({ asked, still }: { asked: number; still: boolean }) {
   const root = useRef<SVGGElement>(null);
-  // Starts at a platform. `way` is how far away it is.
-  const train = useRef({ speed: 0, gone: 0, way: 0, hold: HOLD_SECONDS / 2 });
+  const train = useRef<Ride>(null);
   const stop = useRef(asked);
 
   useEffect(() => {
-    const now = train.current;
-    if (stop.current !== asked && !still && Math.abs(now.way) > 1300) {
-      now.way = BRAKE_WAY;
-      now.speed = CRUISE;
-      now.hold = HOLD_SECONDS;
-    }
+    const now = (train.current ??= new Ride());
+    if (stop.current !== asked && !still) now.callAt();
     stop.current = asked;
 
     const group = root.current;
@@ -142,31 +131,11 @@ export function Scenery({ asked, still }: { asked: number; still: boolean }) {
       platform: layer("platform"),
     };
     let before = performance.now();
-    let lean = 0;
     let frame = requestAnimationFrame(function move(time) {
       // A hidden tab comes back without a jump.
       const seconds = Math.min(0.05, Math.max(0, (time - before) / 1000));
       before = time;
-      const was = now.speed;
-      if (now.way > 0) {
-        // The same brake all the way, down to a slow last bit.
-        now.speed = Math.max(
-          14,
-          Math.sqrt((2 * CRUISE * now.way) / BRAKE_SECONDS),
-        );
-        now.speed = Math.min(now.speed, CRUISE);
-      } else if (now.hold > 0 && now.way > -1) {
-        now.speed = 0;
-        if (!still) now.hold -= seconds;
-      } else {
-        const target = still ? 0 : CRUISE;
-        const step = (CRUISE / START_SECONDS) * seconds;
-        now.speed += Math.max(-step, Math.min(step, target - now.speed));
-      }
-      let moved = now.speed * seconds;
-      if (now.way > 0 && moved >= now.way) moved = now.way; // Halts exactly here.
-      now.gone += moved;
-      now.way -= moved;
+      now.step(seconds, still);
 
       const put = (element: SVGElement, x: number) =>
         element.setAttribute("transform", `translate(${x.toFixed(1)})`);
@@ -177,9 +146,7 @@ export function Scenery({ asked, still }: { asked: number; still: boolean }) {
       layers.platform.style.display = there ? "" : "none";
       if (there) put(layers.platform, now.way);
 
-      const push = seconds ? (now.speed - was) / seconds / CRUISE : 0;
-      lean += (Math.max(-0.4, Math.min(0.4, push)) - lean) * 0.06;
-      stage.style.setProperty("--lean", lean.toFixed(3));
+      stage.style.setProperty("--lean", now.lean.toFixed(3));
       stage.style.setProperty(
         "--platform",
         Math.max(0, 1 - Math.abs(now.way) / 1100).toFixed(2),

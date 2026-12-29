@@ -11,20 +11,21 @@ export type Mood = Emotion | "calm";
 export type Person = Character | "savita";
 
 /** Turn of the brows in degrees (inner end down is positive) and their lift. */
-const BROWS: Record<Mood, [left: number, right: number, lift: number]> = {
-  calm: [0, 0, 0],
-  happy: [-3, -3, -5],
-  sad: [-16, -16, -1],
-  angry: [15, 15, 5],
-  fear: [-15, -15, -7],
-  confused: [-10, 9, -3],
-  lust: [-3, 6, -2],
-  whisper: [6, 6, 2],
-  shout: [18, 18, 4],
-};
+export const BROWS: Record<Mood, [left: number, right: number, lift: number]> =
+  {
+    calm: [0, 0, 0],
+    happy: [-3, -3, -5],
+    sad: [-16, -16, -1],
+    angry: [15, 15, 5],
+    fear: [-15, -15, -7],
+    confused: [-10, 9, -3],
+    lust: [-3, 6, -2],
+    whisper: [6, 6, 2],
+    shout: [18, 18, 4],
+  };
 
 /** How far the upper lids hang. Below zero opens the eyes wide. */
-const LIDS: Partial<Record<Mood, number>> = {
+export const LIDS: Partial<Record<Mood, number>> = {
   happy: 0.22,
   sad: 0.3,
   angry: 0.2,

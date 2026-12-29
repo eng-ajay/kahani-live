@@ -1,38 +1,115 @@
 @import "tailwindcss";
 
-/* The colours of a Mumbai local: mint walls, night blue, signal red, board yellow. */
+/* The last train at night: a dark coach, lamp light, signal red, board yellow. */
 @theme {
-  --color-paper: #e8f1ec;
-  --color-sheet: #ffffff;
-  --color-fold: #d2e4da;
-  --color-line: #a3bfb1;
-  --color-ink: #17203f;
-  --color-soft: #4a5672;
-  --color-red: #c42f18;
-  --color-red-deep: #9c220f;
+  --color-paper: #0a0f16; /* The night. Every page lies on it. */
+  --color-sheet: #131b26;
+  --color-fold: #1d2834;
+  --color-line: #3b4958;
+  --color-ink: #f5ebd8; /* Lamp light. All the text. */
+  --color-soft: #b0b6b8;
+  --color-red: #c5341c;
+  --color-red-deep: #a32611;
+  --color-flame: #ff8064; /* Red that can be read on the night. */
   --color-news: #f7efdc;
   --color-print: #1d140c;
-  --color-stall: #1f5f57;
-  --color-board: #ffc52e;
-  --color-leaf: #c3dacb;
-  --color-rao: #7b2318;
-  --color-meera: #8a5500;
-  --color-chotu: #24694a;
-  --color-savita: #33478a;
+  --color-stall: #102521;
+  --color-board: #ffb92e;
+  --color-leaf: #1b2a2a;
+  --color-rao: #f39a80;
+  --color-meera: #f7bd4f;
+  --color-chotu: #86d3a6;
+  --color-savita: #a5b9ff;
 }
 
 @theme inline {
   /* Anek has a cut for every script in the game, so all languages match. */
   --font-sans:
-    var(--font-latin), var(--font-devanagari), var(--font-tamil),
-    var(--font-telugu), var(--font-kannada), var(--font-malayalam),
-    var(--font-bangla), var(--font-gujarati), var(--font-gurmukhi),
-    var(--font-odia), system-ui, sans-serif;
+    var(--font-latin), "Latin meanwhile", var(--font-devanagari),
+    var(--font-tamil), var(--font-telugu), var(--font-kannada),
+    var(--font-malayalam), var(--font-bangla), var(--font-gujarati),
+    var(--font-gurmukhi), var(--font-odia), system-ui, sans-serif;
   --font-display: var(--font-rozha), var(--font-sans);
   --font-press: var(--font-tiro), var(--font-sans);
 }
 
+/*
+ * Stands in until Anek Latin is here. Without it the browser would fetch the
+ * Latin letters of all the other Anek fonts in the meantime.
+ */
+@font-face {
+  font-family: "Latin meanwhile";
+  src: local("Arial"), local("Roboto"), local("Liberation Sans");
+  unicode-range: U+0000-00FF, U+2000-206F;
+}
+
+/*
+ * Only the letters in the names of the languages, cut out of the Anek fonts.
+ * Without them the list of languages would load eight whole fonts.
+ */
+@font-face {
+  font-family: Names;
+  src: url("/fonts/names-tamil.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+0BA4, U+0BAE, U+0BB4, U+0BBF, U+0BCD;
+}
+@font-face {
+  font-family: Names;
+  src: url("/fonts/names-telugu.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+0C17, U+0C24, U+0C32, U+0C41, U+0C46;
+}
+@font-face {
+  font-family: Names;
+  src: url("/fonts/names-bangla.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+0982, U+09AC, U+09B2, U+09BE;
+}
+@font-face {
+  font-family: Names;
+  src: url("/fonts/names-gujarati.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+0A97, U+0A9C, U+0AA4, U+0AB0, U+0ABE, U+0AC0, U+0AC1;
+}
+@font-face {
+  font-family: Names;
+  src: url("/fonts/names-kannada.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+0C95, U+0CA1, U+0CA8, U+0CCD;
+}
+@font-face {
+  font-family: Names;
+  src: url("/fonts/names-malayalam.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+0D02, U+0D2E, U+0D2F, U+0D32, U+0D33, U+0D3E;
+}
+@font-face {
+  font-family: Names;
+  src: url("/fonts/names-gurmukhi.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+0A1C, U+0A2A, U+0A2C, U+0A3E, U+0A40, U+0A70;
+}
+@font-face {
+  font-family: Names;
+  src: url("/fonts/names-odia.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+0B06, U+0B13, U+0B21, U+0B3C, U+0B3F;
+}
+.names,
+.hud-select {
+  font-family: Names, var(--font-sans);
+}
+
 html {
+  color-scheme: dark;
   background: var(--color-paper);
   scrollbar-color: var(--color-line) transparent;
 }
@@ -49,17 +126,17 @@ body {
   background: var(--color-paper);
   color: var(--color-ink);
   font-family: var(--font-sans);
-  caret-color: var(--color-red);
+  caret-color: var(--color-board);
   font-synthesis: none; /* Rozha has one weight. Do not fake a bold one. */
 }
 
 ::selection {
   background: var(--color-board);
-  color: var(--color-ink);
+  color: var(--color-paper);
 }
 
 :focus-visible {
-  outline: 2.5px solid var(--color-red);
+  outline: 2.5px solid var(--color-board);
   outline-offset: 3px;
 }
 
@@ -71,9 +148,9 @@ body {
   flex: 1;
   height: 2.75rem;
   overflow: hidden;
-  border: 3px solid #2d3557;
+  border: 2px solid #2c3542;
   border-radius: 6px;
-  background: #0c1020;
+  background: #06080c;
 }
 /* Every lamp of the panel, dark. */
 .led::before {
@@ -165,7 +242,7 @@ body {
   margin: 0 auto;
   border: 3px solid var(--color-red);
   border-radius: 50%;
-  background: #fff;
+  background: var(--color-paper);
 }
 .route-stops [data-is="passed"] {
   color: var(--color-soft);
@@ -196,19 +273,15 @@ body {
   font-weight: 800;
 }
 @media (min-width: 1024px) {
-  .route-local,
   .route-latin {
     display: block;
-  }
-}
-@media (min-width: 1280px) {
-  .route-latin {
-    font-size: 0.875rem;
+    margin-top: 0.3rem;
+    font-size: 0.8125rem;
   }
 }
 @keyframes lamp {
   50% {
-    box-shadow: 0 0 0 5px rgb(255 197 46 / 0.45);
+    box-shadow: 0 0 0 5px rgb(255 185 46 / 0.35);
   }
 }
 
@@ -460,10 +533,465 @@ body {
   }
 }
 
+/* ---------- From one page to the next ---------- */
+
+/* Taps reach the new page while it still slides in. Its text waits until the
+   carriage has almost arrived, so the two never cover each other. */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(.nav-forward),
+::view-transition-old(.nav-back) {
+  animation:
+    0.15s ease-out both fade reverse,
+    0.3s ease-out both slide reverse;
+}
+::view-transition-new(.nav-forward),
+::view-transition-new(.nav-back) {
+  animation:
+    0.25s ease-out 0.25s both fade,
+    0.3s cubic-bezier(0.2, 0, 0, 1) 0.2s both slide;
+}
+::view-transition-old(.nav-forward),
+::view-transition-new(.nav-back) {
+  --from: -4rem;
+}
+::view-transition-new(.nav-forward),
+::view-transition-old(.nav-back) {
+  --from: 4rem;
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes slide {
+  from {
+    transform: translateX(var(--from));
+  }
+}
+
+/* Anything new inside a page: a line of the script, a panel, a notice. */
+.arrive {
+  animation: arrive 0.3s ease-out;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+}
+button {
+  touch-action: manipulation; /* Two quick taps do not zoom the page. */
+}
+button,
+.main-button,
+.hud-button,
+.tool,
+.idea,
+.choice {
+  cursor: pointer;
+  transition:
+    color 0.15s ease-out,
+    background-color 0.15s ease-out,
+    border-color 0.15s ease-out,
+    scale 0.15s ease-out;
+}
+button:disabled {
+  cursor: default;
+}
+button:enabled:active,
+a:is(.main-button, .hud-button):active {
+  scale: 0.96;
+}
+
+/* In a layer, so that a utility on the element still wins. */
+@layer components {
+  /* ---------- The 3D coach ---------- */
+
+  .coach {
+    position: relative;
+    overflow: hidden;
+    background: var(--color-paper);
+  }
+  .coach-still,
+  .coach-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .coach-still {
+    object-fit: cover;
+    object-position: 50% 20%;
+  }
+  .coach-canvas {
+    touch-action: pan-y;
+    opacity: 0;
+    transition: opacity 0.7s ease-out;
+  }
+  .play .coach-canvas {
+    touch-action: none;
+  }
+  .coach[data-look="live"] .coach-canvas {
+    opacity: 1;
+  }
+  /* A slow light passes over the still picture until the scene is ready. */
+  .coach[data-look="still"]::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    background: linear-gradient(
+      100deg,
+      transparent 38%,
+      rgb(255 226 168 / 0.1) 50%,
+      transparent 62%
+    );
+    animation: passing-light 2.6s ease-in-out infinite;
+  }
+  @keyframes passing-light {
+    from {
+      transform: translateX(-70%);
+    }
+    to {
+      transform: translateX(70%);
+    }
+  }
+  /* A lens: darker at the edges. */
+  .coach::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(
+      120% 95% at 50% 42%,
+      transparent 48%,
+      rgb(5 8 12 / 0.62) 100%
+    );
+  }
+  .coach .stage {
+    filter: brightness(0.62) saturate(0.85);
+  }
+
+  /* ---------- The controls over the coach ---------- */
+
+  .hud {
+    isolation: isolate;
+    pointer-events: none; /* Taps between the controls reach the coach. */
+  }
+  .hud
+    :is(
+      a,
+      button,
+      input,
+      select,
+      label,
+      .hud-panel,
+      .title-panel,
+      .caption,
+      .hud-touch
+    ) {
+    pointer-events: auto;
+  }
+  .hud-top {
+    background: linear-gradient(
+      rgb(5 8 12 / 0.86),
+      rgb(5 8 12 / 0.8) 70%,
+      transparent
+    );
+  }
+  .hud-bottom {
+    background: linear-gradient(transparent, rgb(5 8 12 / 0.82) 42%);
+  }
+  .hud-panel {
+    border: 1px solid rgb(245 235 216 / 0.13);
+    border-radius: 0.875rem;
+    background: rgb(14 20 29 / 0.94);
+    box-shadow: 0 18px 50px -20px rgb(0 0 0 / 0.8);
+  }
+  .hud-button,
+  .tool,
+  .choice,
+  .hud-select,
+  .hud-input {
+    border: 1px solid rgb(245 235 216 / 0.17);
+    border-radius: 0.5rem;
+    background: rgb(23 32 44 / 0.88);
+  }
+  .hud-button {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+  }
+  .hud-select {
+    min-height: 2.5rem;
+    padding-inline: 0.5rem;
+    font-size: 1rem;
+  }
+  .hud-input {
+    background: rgb(5 8 12 / 0.7);
+  }
+  .hud-input::placeholder {
+    color: var(--color-soft);
+  }
+  @media (hover: hover) {
+    :is(.hud-button, .tool):not(:disabled):hover {
+      border-color: rgb(245 235 216 / 0.45);
+      background: var(--color-fold);
+    }
+    :is(.choice, .hud-select, .hud-input):not(:disabled):hover {
+      border-color: rgb(245 235 216 / 0.45);
+    }
+    .main-button:not(:disabled):hover {
+      background: var(--color-red-deep);
+    }
+    .idea:hover {
+      background: var(--color-board);
+      color: var(--color-paper);
+    }
+  }
+  @media (max-width: 639px) {
+    .hud-select {
+      width: 5.6rem;
+      padding-inline: 0.25rem;
+    }
+  }
+  :is(.hud-button, .tool, .hud-select):disabled {
+    color: #7f898f;
+    background: rgb(14 20 29 / 0.6);
+  }
+  .main-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 0.5rem;
+    background: var(--color-red);
+    color: #fff;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.18),
+      0 10px 30px -12px rgb(197 52 28 / 0.8);
+  }
+  .main-button:disabled {
+    background: var(--color-line);
+    box-shadow: none;
+  }
+  .choice:has(:checked) {
+    border-color: var(--color-board);
+    background: var(--color-board);
+    color: var(--color-paper);
+  }
+  .choice:has(:focus-visible) {
+    outline: 2.5px solid var(--color-board);
+    outline-offset: 3px;
+  }
+  .tool-about {
+    color: var(--color-soft);
+  }
+  .tool[data-ready]:enabled {
+    border-color: var(--color-board);
+    color: var(--color-board);
+  }
+  .idea {
+    border: 1px solid var(--color-board);
+    border-radius: 0.5rem;
+    background: rgb(10 15 22 / 0.88);
+    color: var(--color-board);
+  }
+  .mic {
+    border: 1px solid rgb(245 235 216 / 0.17);
+    border-radius: 0.5rem;
+    background: rgb(5 8 12 / 0.7);
+  }
+  .mic[data-live] {
+    border-color: var(--color-flame);
+    background: #5d1a0e;
+  }
+  .mic-level {
+    background: var(--color-red);
+  }
+
+  /* What they say, as in a film. */
+  .caption {
+    max-height: 26dvh;
+    margin-inline: auto;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    text-align: center;
+    text-wrap: pretty;
+    text-shadow:
+      0 1px 2px #05080c,
+      0 0 14px #05080c;
+  }
+  .clue-card {
+    border-radius: 0.5rem;
+    box-shadow: 0 10px 26px -12px rgb(0 0 0 / 0.9);
+  }
+  .clue-slot {
+    border: 1px dashed rgb(245 235 216 / 0.3);
+    border-radius: 0.5rem;
+    background: rgb(10 15 22 / 0.62);
+  }
+
+  /* The script. While it is closed it is still there for a screen reader. */
+  .script-drawer {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .script-drawer[data-open] {
+    z-index: 10;
+    inset: 0 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    width: min(30rem, 100vw);
+    height: 100%;
+    border-left: 1px solid rgb(245 235 216 / 0.14);
+    background: var(--color-sheet);
+    box-shadow: -30px 0 80px -20px rgb(0 0 0 / 0.8);
+    clip-path: none;
+    animation: drawer 0.28s cubic-bezier(0.2, 0, 0, 1);
+  }
+  @keyframes drawer {
+    from {
+      opacity: 0;
+      transform: translateX(3rem);
+    }
+  }
+
+  /* The title screen: the words lie in the shadow of the coach. */
+  .title-screen {
+    pointer-events: auto;
+  }
+  .title-panel {
+    background: linear-gradient(
+      transparent,
+      rgb(5 8 12 / 0.9) 4.5rem,
+      rgb(5 8 12 / 0.96)
+    );
+  }
+  @media (min-width: 1024px) {
+    .title-screen {
+      pointer-events: none;
+    }
+    .title-screen::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: 0 auto 0 0;
+      width: 62vw;
+      background: linear-gradient(
+        90deg,
+        rgb(5 8 12 / 0.94) 45%,
+        rgb(5 8 12 / 0.55) 75%,
+        transparent
+      );
+    }
+    .title-panel {
+      background: none;
+    }
+  }
+
+  /* ---------- The first page ---------- */
+
+  .hero-shade {
+    background:
+      linear-gradient(rgb(5 8 12 / 0.72), transparent 22%),
+      linear-gradient(transparent 28%, rgb(5 8 12 / 0.94) 60%);
+  }
+  @media (min-width: 1024px) {
+    .hero-shade {
+      background:
+        linear-gradient(rgb(5 8 12 / 0.7), transparent 20%),
+        linear-gradient(transparent 82%, var(--color-paper)),
+        linear-gradient(
+          90deg,
+          rgb(5 8 12 / 0.9) 26%,
+          rgb(5 8 12 / 0.5) 48%,
+          transparent 66%
+        );
+    }
+  }
+  .tile {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid rgb(245 235 216 / 0.13);
+    border-radius: 1rem;
+    background: var(--color-sheet);
+  }
+  .tile-picture {
+    transition: scale 0.7s cubic-bezier(0.2, 0, 0, 1);
+  }
+  @media (hover: hover) {
+    .tile:hover .tile-picture {
+      scale: 1.035;
+    }
+  }
+  .board-row {
+    border-bottom: 1px solid #222b37;
+  }
+  .board-row:last-child {
+    border: 0;
+  }
+  /* A small train rides along the top while the reader goes down the page. */
+  .page-line {
+    display: none;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: scroll()) {
+      .page-line {
+        position: fixed;
+        z-index: 20;
+        inset: 0 0 auto;
+        display: block;
+        height: 3px;
+        background: var(--color-red);
+        transform-origin: left;
+        animation: page-line linear both;
+        animation-timeline: scroll(root);
+      }
+      .rise {
+        animation: rise linear both;
+        animation-timeline: view();
+        animation-range: entry 5% entry 65%;
+      }
+      .drift {
+        animation: drift linear both;
+        animation-timeline: view();
+      }
+    }
+  }
+  @keyframes page-line {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  @keyframes rise {
+    from {
+      opacity: 0.15;
+      transform: translateY(3.5rem);
+    }
+  }
+  @keyframes drift {
+    from {
+      transform: translateY(2.5rem) rotate(-5deg);
+    }
+    to {
+      transform: translateY(-2.5rem) rotate(-3deg);
+    }
+  }
+}
+
 /* ---------- From the cover into the carriage ---------- */
 
 ::view-transition-group(.carriage) {
-  animation-duration: 0.8s;
+  animation-duration: 0.45s;
   animation-timing-function: cubic-bezier(0.7, 0, 0.2, 1);
 }
 ::view-transition-old(.carriage),
@@ -474,7 +1002,46 @@ body {
 
 /* ---------- The next morning: the paper on the table of the tea stall ---------- */
 
+.stall,
+.leave,
+.stall::backdrop,
+.leave::backdrop {
+  opacity: 0;
+  transition:
+    opacity 0.15s ease-in,
+    display 0.15s allow-discrete,
+    overlay 0.15s allow-discrete;
+}
+.stall[open],
+.leave[open],
+.stall[open]::backdrop,
+.leave[open]::backdrop {
+  opacity: 1;
+  transition-duration: 0.25s;
+  transition-timing-function: ease-out;
+}
+@starting-style {
+  .stall[open],
+  .leave[open],
+  .stall[open]::backdrop,
+  .leave[open]::backdrop {
+    opacity: 0;
+  }
+}
+.leave {
+  width: min(28rem, calc(100vw - 2rem));
+  margin: auto;
+  padding: 1.75rem;
+  border: 1px solid rgb(245 235 216 / 0.16);
+  border-radius: 0.75rem;
+  background: var(--color-sheet);
+  color: var(--color-ink);
+}
+.leave::backdrop {
+  background: rgb(4 7 11 / 0.72);
+}
 .stall {
+  flex-direction: column;
   width: 100vw;
   max-width: none;
   height: 100dvh;
@@ -485,13 +1052,13 @@ body {
 }
 .stall[open] {
   display: flex;
-  flex-direction: column;
 }
 /* Only the table scrolls, so the buttons never cover the paper. */
 .stall-table {
   flex: 1;
   min-height: 0;
   overflow: hidden auto;
+  overscroll-behavior: contain;
 }
 .stall::backdrop {
   background: var(--color-stall);
@@ -502,7 +1069,7 @@ body {
   justify-content: center;
   gap: 0.75rem;
   padding: 0.9rem 1rem;
-  background: #143f3a;
+  background: #0b1a17;
 }
 .paper {
   box-shadow:
@@ -513,10 +1080,19 @@ body {
   animation: paper 1.15s cubic-bezier(0.2, 0.8, 0.25, 1);
 }
 .press-ink {
-  filter: grayscale(1) contrast(1.12) sepia(0.22);
+  filter: grayscale(1) contrast(1.1) brightness(1.35) sepia(0.22);
 }
-.press-ink * {
-  animation: none !important;
+/* Printed in dots, as a paper does. */
+.press-photo {
+  position: relative;
+}
+.press-photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, #1d140c 0.8px, transparent 1.1px) 0 0 /
+    4px 4px;
+  opacity: 0.32;
 }
 .paper-stamp {
   position: absolute;
@@ -532,6 +1108,17 @@ body {
 }
 .stall[open] .paper-stamp {
   animation: stamp 0.35s cubic-bezier(0.3, 0, 0.7, 1) 1.5s backwards;
+}
+/* The page turns on its left edge, like a real paper. */
+.paper-page {
+  transform-origin: 0 50%;
+  animation: page-turn 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+@keyframes page-turn {
+  from {
+    opacity: 0;
+    transform: perspective(1800px) rotateY(-70deg);
+  }
 }
 @keyframes paper {
   from {
@@ -561,10 +1148,12 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   *,
+  ::backdrop,
   ::view-transition-group(*),
   ::view-transition-old(*),
   ::view-transition-new(*) {
     animation: none !important;
     transition: none !important;
+    scale: none !important;
   }
 }

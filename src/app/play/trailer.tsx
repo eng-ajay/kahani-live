@@ -48,11 +48,11 @@ export function Trailer({ silent }: { silent: boolean }) {
             aria-pressed={playing === language}
             disabled={silent}
             onClick={() => toggle(language)}
-            className="flex min-h-11 items-center gap-2 rounded-md border border-line bg-sheet pr-4 pl-3 text-lg transition-colors hover:border-ink aria-pressed:border-red"
+            className="names flex min-h-11 items-center gap-2 hud-button pr-4 pl-3 text-lg aria-pressed:border-flame!"
           >
             <Icon
               name={playing === language ? "stop" : "play"}
-              className="size-4 text-red"
+              className="size-4 text-flame"
             />
             {LANGUAGE_NAMES[language]}
           </button>
