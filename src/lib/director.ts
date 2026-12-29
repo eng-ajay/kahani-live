@@ -103,7 +103,7 @@ const CLUE_WORDS: Record<Clue, RegExp> = {
 
 const ENDING_SCENES: Record<Ending, string> = {
   solved:
-    "The detective accuses meera and has proof. Rao agrees with the detective and arrests her. He puts the proof the detective found to her in his own words, with every fact kept right, and nothing else as proof. In lines, meera denies it to the end. Then she breaks down. In confession she stops denying it and says the opposite of all her earlier lines, in 2 or 3 short sentences: 'Yes, I took the red bag.' Then one sad, human reason: she saw the money in it, and she owes three months of rent. Then she is sorry for the old man. She does not talk about tickets, threads, chai or stations.",
+    "The detective accuses meera and has proof. Rao agrees with the detective and arrests her. He puts the proof the detective found to her in his own words, with every fact kept right, and nothing else as proof. In lines, meera denies it to the end. Then she breaks down. In confession she stops denying it and says the opposite of all her earlier lines. It is one speech in three short sentences: 'Yes, I took the red bag.' Then one sad, human reason: she saw the money in it, and she owes three months of rent. Then she is sorry for the old man. She does not talk about tickets, threads, chai or stations.",
   no_proof:
     "The detective accuses meera without enough proof. Meera denies it. Rao says he cannot arrest anyone without proof, and she walks away free.",
   wrong_person:
@@ -202,6 +202,42 @@ function cleanLines(lines: Line[]): Line[] {
     .filter(({ text }) => /\p{L}/u.test(text));
 }
 
+/** What the thief says at the end, in this order. */
+const CONFESSION = [
+  "i_took_the_red_bag",
+  "i_saw_the_money_and_i_owe_three_months_of_rent",
+  "i_am_sorry_for_the_old_man",
+];
+type Said = Pick<Line, "text" | "english">;
+
+/** The model likes to go on after it said enough, and to repeat itself. */
+function joinConfession(parts: string[]): string {
+  const sentences = parts.flatMap((part, index) =>
+    part
+      .trim()
+      .split(/(?<=[.!?।])\s+/)
+      .slice(0, index === 1 ? 2 : 1),
+  );
+  return [...new Set(sentences)].join(" ");
+}
+
+const confessionSchema = {
+  type: "object",
+  additionalProperties: false,
+  required: CONFESSION,
+  properties: Object.fromEntries(
+    CONFESSION.map((part) => [
+      part,
+      {
+        type: "object",
+        additionalProperties: false,
+        required: ["text", "english"],
+        properties: { text: { type: "string" }, english: { type: "string" } },
+      },
+    ]),
+  ),
+};
+
 /** Plays a fixed scene: the opening or an ending. */
 async function playScene(
   scene: string,
@@ -211,8 +247,11 @@ async function playScene(
   confession = false,
 ): Promise<Line[]> {
   // Asked for in the prompt alone, the thief confesses only half the time.
-  const extra = confession ? { confession: lineSchema(["meera"]) } : {};
-  const reply = await chatJson<{ lines: Line[]; confession?: Line }>(
+  const extra = confession ? { confession: confessionSchema } : {};
+  const reply = await chatJson<{
+    lines: Line[];
+    confession?: Record<string, Said>;
+  }>(
     basePrompt(language),
     `${transcript(history)}Write this scene now: ${scene}`,
     {
@@ -223,8 +262,16 @@ async function playScene(
     },
     signal,
   );
-  const last = reply.confession ? [reply.confession] : [];
-  return cleanLines([...reply.lines, ...last]);
+  const lines = cleanLines(reply.lines);
+  if (!reply.confession) return lines;
+  const parts = CONFESSION.map((part) => reply.confession![part]);
+  const last: Line = {
+    character: "meera",
+    emotion: "sad",
+    text: joinConfession(parts.map(({ text }) => text)),
+    english: joinConfession(parts.map(({ english }) => english)),
+  };
+  return [...lines, ...cleanLines([last])];
 }
 
 export function playOpening(language: Language, signal?: AbortSignal) {
