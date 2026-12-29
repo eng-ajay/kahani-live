@@ -8,7 +8,7 @@ export function DemoVideo() {
   const video = useRef<HTMLVideoElement>(null);
   const [started, setStarted] = useState(false);
   return (
-    <div className="relative aspect-video w-full overflow-hidden rounded-md bg-ink">
+    <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-paper outline-1 outline-white/15">
       <video
         ref={video}
         src="/demo/kahani-live-demo.mp4"
@@ -39,9 +39,9 @@ export function DemoVideo() {
             setStarted(true);
             video.current?.play();
           }}
-          className="group absolute inset-0 flex cursor-pointer items-center justify-center bg-ink/20 transition-colors hover:bg-ink/10 focus-visible:-outline-offset-4 focus-visible:outline-board"
+          className="group absolute inset-0 flex cursor-pointer items-center justify-center bg-paper/35 transition-colors hover:bg-paper/15 focus-visible:-outline-offset-4 focus-visible:outline-board"
         >
-          <span className="flex items-center gap-3 rounded-md bg-board py-3 pr-6 pl-4 text-lg font-semibold text-ink sm:text-2xl">
+          <span className="flex items-center gap-3 rounded-md bg-board py-3 pr-6 pl-4 text-lg font-semibold text-paper sm:text-2xl">
             <Icon name="play" className="size-8 sm:size-10" />
             Watch the demo, 2:49
           </span>

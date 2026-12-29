@@ -44,13 +44,16 @@ function makeLoop(context: AudioContext): AudioBuffer {
 export class TrainSound {
   private readonly gain: GainNode;
 
-  constructor(private readonly context: AudioContext) {
+  constructor(
+    private readonly context: AudioContext,
+    private readonly out: AudioNode,
+  ) {
     this.gain = context.createGain();
     this.gain.gain.value = 0;
     const source = context.createBufferSource();
     source.buffer = makeLoop(context);
     source.loop = true;
-    source.connect(this.gain).connect(context.destination);
+    source.connect(this.gain).connect(out);
     source.start();
   }
 
@@ -85,7 +88,7 @@ export class TrainSound {
       volume.gain.setValueAtTime(0, now + delay);
       volume.gain.linearRampToValueAtTime(0.035, now + delay + 0.01);
       volume.gain.setTargetAtTime(0, now + delay + 0.05, 0.22);
-      tone.connect(volume).connect(this.context.destination);
+      tone.connect(volume).connect(this.out);
       tone.start(now + delay);
       tone.stop(now + delay + 1.6);
     }

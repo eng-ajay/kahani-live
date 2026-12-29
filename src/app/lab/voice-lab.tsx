@@ -1,7 +1,8 @@
 "use client";
 
+import Image from "next/image";
 import { useLayoutEffect, useRef, useState } from "react";
-import { Figure, type Mood } from "@/components/figures";
+import type { Mood } from "@/components/figures";
 import { EMOTIONS, type Language } from "@/lib/sarvam";
 import {
   CAST,
@@ -187,8 +188,7 @@ export function VoiceLab() {
     );
   }
 
-  const select =
-    "min-h-12 w-full rounded-md border border-line bg-sheet px-3 text-lg hover:border-ink";
+  const select = "min-h-12 w-full hud-input px-3 text-lg";
   return (
     <>
       <div className="mt-8 grid gap-6 md:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] md:gap-10">
@@ -197,7 +197,7 @@ export function VoiceLab() {
           {CHARACTERS.map((id) => (
             <label
               key={id}
-              className="flex cursor-pointer flex-col overflow-hidden rounded-md border border-line bg-sheet text-center hover:border-ink has-checked:border-red has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-red"
+              className="flex cursor-pointer flex-col overflow-hidden rounded-md border border-line bg-sheet text-center hover:border-ink has-checked:border-board has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-board"
             >
               <input
                 type="radio"
@@ -209,18 +209,28 @@ export function VoiceLab() {
                   setDraft(null);
                 }}
               />
-              <svg
-                aria-hidden
-                viewBox="30 0 260 300"
-                className="chatter w-full bg-leaf"
-              >
-                <Figure
-                  id={id}
-                  mood={who === id ? mood : "calm"}
-                  speaking={state === "playing" && who === id}
+              <span className="relative">
+                <Image
+                  src={`/scene/face-${id}.webp`}
+                  alt=""
+                  width={240}
+                  height={240}
+                  unoptimized
+                  className="aspect-square w-full object-cover"
                 />
-              </svg>
-              <span className="grow px-1 py-2 leading-tight font-medium peer-checked:bg-red peer-checked:text-sheet">
+                {state === "playing" && who === id && (
+                  <span
+                    aria-hidden
+                    className="call-waves absolute right-2 bottom-2 rounded-sm bg-paper/80 px-1.5 text-board"
+                  >
+                    <i />
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                )}
+              </span>
+              <span className="grow px-1 py-2 leading-tight font-medium peer-checked:bg-board peer-checked:text-paper">
                 {CAST[id].name}
               </span>
             </label>
@@ -237,7 +247,7 @@ export function VoiceLab() {
                   setLanguage(event.target.value as Language);
                   setDraft(null);
                 }}
-                className={`mt-2 font-normal ${select}`}
+                className={`names mt-2 font-normal ${select}`}
               >
                 {Object.entries(LANGUAGE_NAMES).map(([code, name]) => (
                   <option key={code} value={code}>
@@ -267,7 +277,7 @@ export function VoiceLab() {
               maxLength={300}
               rows={3}
               lang={language}
-              className="mt-2 block w-full rounded-md border border-line bg-sheet p-3 text-xl leading-snug font-normal hover:border-ink"
+              className="mt-2 block w-full hud-input p-3 text-xl leading-snug font-normal hover:border-ink"
             />
           </label>
           <div className="flex flex-wrap items-center gap-4">
@@ -275,14 +285,14 @@ export function VoiceLab() {
               type="button"
               onClick={speak}
               disabled={state === "loading" || !text.trim()}
-              className="min-h-12 rounded-md bg-red px-6 text-lg font-semibold text-sheet transition-colors hover:bg-red-deep disabled:bg-soft"
+              className="main-button min-h-12 px-6 text-lg font-semibold"
             >
               {state === "loading" ? "Asking Bulbul…" : "Say the line"}
             </button>
             <p className="text-soft">Voice: {voiceFor(who, language)}</p>
           </div>
           {notice && (
-            <p role="status" className="font-medium text-red">
+            <p role="status" className="font-medium text-flame">
               {notice}
             </p>
           )}

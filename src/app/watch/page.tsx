@@ -11,17 +11,17 @@ export const metadata: Metadata = {
 
 export default function Watch() {
   return (
-    <div className="flex min-h-dvh flex-col bg-ink text-paper">
+    <div className="flex min-h-dvh flex-col bg-paper">
       <main className="mx-auto flex w-full max-w-[min(76rem,130vh)] flex-1 flex-col justify-center px-4 py-8 sm:px-8">
         <h1>
           <Link href="/" className="inline-flex items-baseline gap-2">
             <span lang="hi" className="font-display text-4xl leading-snug">
               कहानी
             </span>
-            <span className="font-press text-3xl text-board italic">Live</span>
+            <span className="font-press text-3xl text-flame italic">Live</span>
           </Link>
         </h1>
-        <p className="mt-1 mb-5 text-xl text-fold">
+        <p className="mt-1 mb-5 text-xl text-soft">
           Recorded in the real app. The story starts in English and goes on in
           Hindi, Tamil and Kannada.
         </p>
@@ -29,7 +29,7 @@ export default function Watch() {
         <div className="mt-6 flex flex-wrap items-center gap-x-7 gap-y-4 text-lg">
           <Link
             href="/play"
-            className="flex min-h-12 items-center rounded-md bg-red px-6 font-semibold text-sheet transition-colors hover:bg-red-deep"
+            className="main-button min-h-12 px-6 font-semibold"
           >
             Play it yourself
           </Link>

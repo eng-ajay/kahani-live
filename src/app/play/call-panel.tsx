@@ -22,11 +22,11 @@ export function CallPanel({
   return (
     <section
       aria-label="Phone call"
-      className="flex items-stretch overflow-hidden rounded-md border border-ink bg-savita text-white"
+      className="flex items-stretch overflow-hidden rounded-lg bg-[#1d2a4d] text-white"
     >
       <svg
         viewBox="50 14 220 250"
-        className="chatter w-28 shrink-0 self-end bg-[#dfe5f3] lg:w-40"
+        className="chatter w-28 shrink-0 self-end bg-[#3a4c80] lg:w-40"
       >
         <Figure id="savita" speaking={talking} />
       </svg>

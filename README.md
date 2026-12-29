@@ -83,6 +83,15 @@ On Vercel, add the same settings under Environment Variables, then deploy `main`
 
 See [PLAN.md](PLAN.md) for the full plan, tasks and team split.
 
+## The 3D coach
+
+The coach is one Three.js scene in `src/components/coach/`, and the pages share it. A still picture shows first, and the scene fades in behind it. A device without WebGL gets the drawn coach instead.
+
+- **Props:** modelled in [Sculta](https://sculta.org) (`models/coach.sculta`). To build them again: `npx -y sculta-3d eval --scene --out public/models/coach.glb models/coach.sculta`
+- **Sounds:** `public/sfx/` has CC0 sounds from [free-sfx-library](https://github.com/Robj1925/free-sfx-library).
+- **Mic:** `src/app/play/speaker.ts` knows how loud the game is. `speech-detector.ts` compares that with the mic, so the game never takes its own voices or sounds for the player.
+- **Fonts:** Anek, under the SIL Open Font License. `src/app/fonts/` has one file for each regional script, and `public/fonts/` only the letters of the language names.
+
 ## Team
 
 | Name | Role |

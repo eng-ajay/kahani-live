@@ -1,5 +1,6 @@
 import Image from "next/image";
-import { Figure, type Person } from "@/components/figures";
+import type { Person } from "@/components/figures";
+import { Icon } from "@/components/icons";
 import type { Language } from "@/lib/sarvam";
 import { CAST, LANGUAGE_NAMES, type Line } from "@/lib/story";
 import { Subtitle } from "./subtitle";
@@ -12,8 +13,7 @@ export type Entry =
   | { id: number; now: Language }
   | ({ id: number; language: Language } & Line);
 
-const PEOPLE: Person[] = ["rao", "meera", "chotu", "savita"];
-const COLOUR: Record<Person, string> = {
+export const COLOUR: Record<Person, string> = {
   rao: "var(--color-rao)",
   meera: "var(--color-meera)",
   chotu: "var(--color-chotu)",
@@ -26,30 +26,16 @@ export const spoken = (text: string) =>
     .replace(/ {2,}/g, " ")
     .trim();
 
-/** Each face is drawn once here, and every script line points to it. */
-export function Faces() {
+export function Portrait({ of }: { of: Exclude<Person, "savita"> }) {
   return (
-    <svg aria-hidden width="0" height="0" className="absolute">
-      <defs>
-        {PEOPLE.map((id) => (
-          <g key={id} id={`face-${id}`}>
-            <Figure id={id} mood={id === "chotu" ? "happy" : "calm"} />
-          </g>
-        ))}
-      </defs>
-    </svg>
-  );
-}
-
-export function Portrait({ of }: { of: Person }) {
-  return (
-    <svg
-      aria-hidden
-      viewBox="50 14 220 250"
-      className="h-12 w-[2.65rem] shrink-0 rounded-sm bg-leaf lg:h-14 lg:w-[3.1rem]"
-    >
-      <use href={`#face-${of}`} />
-    </svg>
+    <Image
+      src={`/scene/face-${of}.webp`}
+      alt=""
+      width={240}
+      height={240}
+      unoptimized
+      className="size-12 shrink-0 rounded-md object-cover outline-1 -outline-offset-1 outline-white/15 lg:size-14"
+    />
   );
 }
 
@@ -65,7 +51,7 @@ export function ScriptLine({
 }) {
   if ("now" in entry)
     return (
-      <li className="flex items-center gap-3 text-soft before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
+      <li className="arrive flex items-center gap-3 text-soft before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
         <span>
           Now in{" "}
           <strong className="font-semibold text-ink">
@@ -76,7 +62,7 @@ export function ScriptLine({
     );
   if ("you" in entry)
     return (
-      <li className="ml-auto max-w-[85%] rounded-md bg-ink px-4 py-2 text-lg leading-snug text-paper">
+      <li className="arrive ml-auto max-w-[85%] rounded-md bg-ink px-4 py-2 text-lg leading-snug text-paper">
         <span className="sr-only">You: </span>
         {entry.you}
         {entry.picture && (
@@ -93,15 +79,21 @@ export function ScriptLine({
     );
   if ("note" in entry)
     return (
-      <li className="ml-auto max-w-[85%] rounded-md border border-ink bg-[#fff0c2] px-4 py-2 leading-snug">
+      <li className="arrive ml-auto max-w-[85%] rounded-md bg-[#fff0c2] px-4 py-2 leading-snug text-print">
         <span className="block text-sm font-semibold">Your note</span>
         {entry.note}
       </li>
     );
   const who = "savita" in entry ? "savita" : entry.character;
   return (
-    <li className="flex max-w-[62ch] gap-3">
-      <Portrait of={who} />
+    <li className="arrive flex max-w-[62ch] gap-3">
+      {who === "savita" ? (
+        <span className="grid size-12 shrink-0 place-items-center rounded-md bg-savita text-paper lg:size-14">
+          <Icon name="phone" className="size-6" />
+        </span>
+      ) : (
+        <Portrait of={who} />
+      )}
       <div className="min-w-0">
         <p
           className="leading-tight font-semibold"

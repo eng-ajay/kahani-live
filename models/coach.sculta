@@ -1,0 +1,22 @@
+# Things in the last coach. Metres, Z is up. Rebuild after a change:
+#   npx -y sculta-3d eval --scene --out public/models/coach.glb models/coach.sculta
+# The game finds each part by its name.
+
+kettle_body = revolve([(0,0),(0.07,0),(0.086,0.012),(0.092,0.045),(0.084,0.09),(0.06,0.122),(0.046,0.13),(0.046,0.138),(0,0.138)], segs=28) | smooth(40) | mat("aluminium", color=(0.72,0.75,0.76), metallic=0.9, roughness=0.34)
+kettle_lid = revolve([(0,0.138),(0.05,0.138),(0.044,0.15),(0.012,0.158),(0.009,0.168),(0.015,0.178),(0,0.184)], segs=24) | smooth(40) | mat("lid", color=(0.66,0.69,0.71), metallic=0.9, roughness=0.42)
+kettle_spout = tube([(0.075,0,0.045),(0.115,0,0.07),(0.135,0,0.11),(0.16,0,0.135)], r=0.013) | smooth(50) | mat("spout", color=(0.72,0.75,0.76), metallic=0.9, roughness=0.34)
+kettle_handle = arc_tube(center=(0,0,0.13), rx=0.07, rz=0.1, start=0, end=180, r=0.0075) | smooth(50) | mat("handle", color=(0.1,0.09,0.09), roughness=0.6)
+
+case_a_box = box(0.62,0.36,0.24) | bevel("all",0.025,segs=2) | smooth(40) | mat("leather", color=(0.33,0.13,0.07), roughness=0.55)
+case_a_trim = box(0.628,0.05,0.248, at=[(0,-0.09,0),(0,0.09,0)]) | bevel("all",0.01) | mat("strap", color=(0.17,0.07,0.04), roughness=0.5)
+case_a_grip = arc_tube(center=(0,-0.18,0), rx=0.07, rz=0.045, start=0, end=180, r=0.009) | rot(90,0,0) | move(0,-0.18,0.18) | smooth(50) | mat("grip", color=(0.14,0.06,0.03), roughness=0.5)
+
+bag_body = box(0.4,0.2,0.26) | bevel("all",0.06,segs=3) | smooth(60) | mat("red_cloth", color=(0.62,0.05,0.03), roughness=0.85)
+bag_zip = box(0.32,0.012,0.008, at=(0,0,0.131)) | mat("brass", color=(0.8,0.6,0.25), metallic=1, roughness=0.3)
+bag_grip = arc_tube(center=(0,0,0.12), rx=0.09, rz=0.1, start=0, end=180, r=0.009) | smooth(50) | mat("red_grip", color=(0.3,0.03,0.02), roughness=0.7)
+
+fan_blades = box(0.17,0.075,0.004, at=(0.1,0,0), rot=(24,0,0)) | radial(3, r=0) | mat("blade", color=(0.35,0.46,0.42), metallic=0.4, roughness=0.4)
+fan_hub = cyl(0.045,0.07) | bevel("outer_rim",0.01,segs=2) | smooth(40) | mat("hub", color=(0.5,0.6,0.56), metallic=0.5, roughness=0.4)
+
+glass_cup = revolve([(0,0),(0.021,0),(0.028,0.075),(0.0262,0.075),(0.0195,0.006),(0,0.006)], segs=18) | smooth(40) | mat("glass", color=(0.9,0.95,0.93,0.35), alpha=0.35, roughness=0.05)
+glass_tea = revolve([(0,0.007),(0.0195,0.007),(0.0245,0.055),(0,0.055)], segs=18) | smooth(40) | mat("tea", color=(0.45,0.2,0.07), roughness=0.15)
