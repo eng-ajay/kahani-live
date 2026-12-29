@@ -4,6 +4,8 @@
 
 **Play it now: [kahani-live.vercel.app](https://kahani-live.vercel.app)**. Allow the microphone and talk.
 
+**Watch the demo (2:49): [kahani-live.vercel.app/watch](https://kahani-live.vercel.app/watch)**
+
 Built for the [Sarvam Year-End Hackathon](https://www.sarvam.ai/year-end-hackathon) (Dec 25 – 30), **Beta Testers track**.
 
 ## The idea
@@ -43,12 +45,13 @@ Mic → Saaras (saaras:v4) → Story director (sarvam-105b-conversations) → Bu
 
 A red bag vanishes on the last Mumbai local of the night. You are the detective. Inspector Rao is on the case with you, and there are two suspects to question: Meera and Chotu. Each question moves the train one stop, so you have 12 before Virar. Find two clues, then name the thief.
 
-You can play in Hindi, English, Tamil, Telugu, Bengali, Marathi, Gujarati, Kannada, Malayalam, Punjabi or Odia, with subtitles in any of them.
+You can play in Hindi, English, Tamil, Telugu, Bengali, Marathi, Gujarati, Kannada, Malayalam, Punjabi or Odia, with subtitles in any of them. You can also change the language in the middle of the story: just talk in another one.
 
 | Path | What it does |
 |------|--------------|
 | `src/app/play/player.tsx` | The game screen, at `/play` |
 | `src/app/page.tsx` | The home page, at `/` |
+| `src/app/watch/page.tsx` | The demo video, at `/watch` |
 | `src/app/lab/` | Voice Lab, at `/lab`: say any line, time it, and see what Saaras heard |
 | `src/components/` | The carriage, and the characters as moving drawings |
 | `src/app/api/turn/route.ts` | One turn: voice or text in, the characters' lines out |
