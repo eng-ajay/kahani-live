@@ -20,7 +20,7 @@ A real-time voice app where the user plays a character in an audio drama. AI cha
 - [x] Simple web UI: scene, character avatars, transcript, mic button
 - [x] **Voice Lab** at `/lab`: compare voices/emotions, latency, STT round-trip accuracy
 - [x] Feedback report for Sarvam team: [docs/sarvam-feedback.md](docs/sarvam-feedback.md)
-- [ ] 2-min demo video
+- [x] Demo video: [kahani-live.vercel.app/watch](https://kahani-live.vercel.app/watch)
 
 **Stretch:** barge-in (interrupt characters), background music/SFX, second story (mythology), Tamil/Telugu, shareable episode recording.
 

@@ -84,11 +84,11 @@ function callSarvam(
 
 /** Sarvam answered with an error status. */
 export class SarvamError extends Error {
-  constructor(
-    readonly status: number,
-    detail: string,
-  ) {
+  readonly status: number;
+
+  constructor(status: number, detail: string) {
     super(`Sarvam returned ${status}: ${detail}`);
+    this.status = status;
   }
 }
 

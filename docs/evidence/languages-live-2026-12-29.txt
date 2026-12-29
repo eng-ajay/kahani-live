@@ -1,0 +1,44 @@
+(node:69555) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///Users/f22labs/jeeva-dev/kahani-live/src/lib/story.ts is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to /Users/f22labs/jeeva-dev/kahani-live/package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
+en-IN to hi-IN  torn_ticket  ok ok ok  1139 ms  छोटू, तुमने क्या देखा?  >  मैंने वहाँ आधा फटा first class का ticket देखा।
+ta-IN to hi-IN  red_thread  ok ok ok  1495 ms  छोटू, मीरा के दुपट्टे पर क्या लगा है?  >  उसके दुपट्टे पर एक लाल धागा लगा है, detective। / हाँ, वही लाल बैग जैसा।
+ta-IN to en-IN  torn_ticket  ok ok ok  539 ms  Chhotu, what did you see?  >  I saw nothing much, detective. But I found half of a torn first class ticket where that bag was.
+te-IN to hi-IN  wrong_time  ok ok ok  2249 ms  मीरा, तुम किस station से चढ़ी थी?  >  मैं अंधेरी से चढ़ी थी। / अरे नहीं, मैंने तो उसे दादर में चाय दी थी।
+te-IN to en-IN  red_thread  ok ok ok  441 ms  Chhotu, what is that on Meera's dupatta?  >  There is a red thread on her dupatta, detective.
+te-IN to ta-IN  torn_ticket  ok ok ok  475 ms  சோட்டு, நீ என்ன பார்த்த?  >  அந்த இருக்கையில ஒரு first class ticket பாதி கிழிஞ்சு கிடந்துச்சு.
+bn-IN to ta-IN  red_thread  ok ok ok  577 ms  சோட்டு மீரா துப்பட்டால என்ன ஒட்டியிருக்கு?  >  அந்த சிவப்பு நிற நூல் அவளோட துப்பட்டால நல்லா ஒட்டியிருக்கு, detective.
+bn-IN to en-IN  wrong_time  ok ok ok  1381 ms  Meera, where did you get on?  >  I got on at Andheri station, sir. / I sold her chai at Dadar, much earlier than that.
+mr-IN to ta-IN  wrong_time  ok ok ok  615 ms  மீரா, நீங்க எந்த station-ல ஏறினீங்க?  >  நான் Andheri station-ல ஏறினேன். / சரி, அதை மட்டும் ஞாபகம் வெச்சுக்கோ.
+bn-IN to te-IN  torn_ticket  ok ok ok  527 ms  Chotu, నువ్వు ఏం చూసావు?  >  నేను అక్కడ సగం చిరిగిన first class ticket చూశాను, దాని పక్కన bag కూడా లేదు.
+mr-IN to te-IN  red_thread  ok ok ok  521 ms  చోటు, Meera dupatta మీద ఏముంది?  >  ఆమె ఓఢ్ణికి ఎర్రటి దారం అంటుకుని ఉంది సార్.
+mr-IN to bn-IN  torn_ticket  ok ok ok  643 ms  ছোটু, তুমি কি দেখেছো?  >  আমি ওইখানে একটা ছেঁড়া first class ticket-এর অর্ধেক দেখেছি। অন্য অর্ধেক মীরার পকেটে ছিল।
+gu-IN to te-IN  wrong_time  ok ok ok  1212 ms  మీరా, మీరు ఏ station-లో ఎక్కారు?  >  నేను Andheri దగ్గర ఎక్కాను.
+gu-IN to bn-IN  red_thread  ok ok ok  2104 ms  ছোটু, মীরার ওড়নায় কি লেগে আছে?  >  দেখুন detective, ওর ওড়নায় একটা লাল সুতো আটকে আছে। ঠিক ওই লাল ব্যাগটার মতো।
+kn-IN to mr-IN  red_thread  ok ok ok  514 ms  छोटू, मीराच्या ओढणीला काय लागलंय?  >  तिच्या ओढणीला लाल धागा लागलाय, लाल पिशवीसारखाच.
+kn-IN to bn-IN  wrong_time  ok ok ok  2647 ms  মীরা, আপনি কোন station থেকে উঠেছেন?  >  আমি Andheri station থেকে উঠেছি। / মিথ্যে কথা! আমি Dadar-এ ওনাকে chai বিক্রি করেছি।
+kn-IN to gu-IN  torn_ticket  ok ok ok  509 ms  છોટુ, તે શું જોયું?  >  મેં ત્યાં અડધું ફાટેલું first class ticket જોયું, detective.
+ml-IN to mr-IN  wrong_time  ok ok ok  520 ms  मीरा, तुम्ही कोणत्या station-वर चढलात?  >  मी अंधेरीला चढले. / पण मी तिला दादरला चहा दिला, खूप आधी.
+pa-IN to gu-IN  wrong_time  ok ok NO  747 ms  મેરા, તમે કયા station-થી ચડ્યા?  >  હું Andheri station થી ચડી હતી.
+gu-IN to mr-IN  torn_ticket  ok ok ok  2714 ms  छोटू, तू काय पाहिलंस?  >  मला तिथे फाटलेलं first class ticket मिळालं, आणि बाकीचा अर्धा तुकडा मीराच्या खिशात आहे. / मी काहीच केलं नाही! [SIGH]
+ml-IN to kn-IN  torn_ticket  ok ok ok  568 ms  Chotu, ನೀನು ಏನು ನೋಡಿದೆ?  >  ನಾನು ಆ ಸೀಟಿನ ಹತ್ತಿರ ಅರ್ಧ ಹರಿದ first class ticket ಕಂಡೆ. ಇನ್ನೊಂದು ಅರ್ಧ ಮೀರಾ ಅವರ ಜೇಬಿನಲ್ಲಿ ಇತ್ತು.
+pa-IN to kn-IN  red_thread  ok ok ok  492 ms  Chhotu, Meera dupatta ಮೇಲೆ ಏನಿದೆ?  >  ಅವಳ ದುಪಟ್ಟದ ಮೇಲೆ ಒಂದು ಕೆಂಪು ದಾರ ಸಿಕ್ಕಿಕೊಂಡಿದೆ.
+ml-IN to gu-IN  red_thread  ok ok ok  2587 ms  છોટુ, મીરાના દુપટ્ટા પર શું લાગ્યું છે?  >  તેના dupatta પર લાલ દોરો છે, બિલકુલ પેલી red bag જેવો. / ના, મને ખબર નથી કે એ ક્યાંથી આવ્યો!
+pa-IN to ml-IN  torn_ticket  ok ok ok  526 ms  ചൊട്ടു, നീ എന്താ കണ്ടത്?  >  അവിടെ ഒരു first class ticket പകുതിയായി കീറി കിടപ്പുണ്ടായിരുന്നു.
+hi-IN to ml-IN  wrong_time  ok ok ok  619 ms  Meera, നിങ്ങൾ ഏത് station-ൽ നിന്നാണ് കയറിയത്?  >  ഞാൻ Andheri-യിൽ നിന്നാണ് കയറിയത്. / ഞാൻ അവളെ Dadar-ൽ വെച്ച് chai കൊടുത്തിട്ടുണ്ട്, ഒരുപാട് നേരത്തെ.
+od-IN to kn-IN  wrong_time  ok ok ok  2709 ms  ಮೀರಾ, ನೀವು ಯಾವ station-ನಲ್ಲಿ ಹತ್ತಿದ್ರಿ?  >  ನಾನು Andheri station-ನಲ್ಲಿ ಹತ್ತಿದೆ. / ಅಲ್ಲ detective, ನಾನು ಅವರಿಗೆ Dadar-ನಲ್ಲಿ chai ಕೊಟ್ಟಿದ್ದೆ!
+od-IN to pa-IN  torn_ticket  ok ok ok  510 ms  ਛੋਟੂ, ਤੂੰ ਕੀ ਦੇਖਿਆ?  >  ਮੈਂ ਉੱਥੇ ਅੱਧਾ ਫਟਿਆ first class ticket ਲੱਭਿਆ ਸੀ, detective ਜੀ।
+od-IN to ml-IN  red_thread  ok ok ok  2392 ms  ചോട്ടു, മീരയുടെ ദുപ്പട്ടയിൽ എന്താ?  >  അതിൽ ഒരു ചുവന്ന നൂൽ ഇരിക്കുന്നു. ആ ബാഗിന്റെ അതേ നിറം!
+en-IN to pa-IN  wrong_time  ok ok ok  1254 ms  ਮੀਰਾ, ਤੁਸੀਂ ਕਿਹੜੇ station ਤੋਂ ਚੜ੍ਹੇ ਸੀ?  >  ਮੈਂ Andheri ਤੋਂ ਚੜ੍ਹਿਆ ਸੀ। / ਮੈਂ ਤਾਂ ਉਸਨੂੰ Dadar ਵਿਖੇ ਚਾਹ ਵੇਚਿਆ ਸੀ, ਕਾਫੀ ਪਹਿਲਾਂ।
+en-IN to od-IN  red_thread  ok ok ok  562 ms  ଛୋଟୁ, ମୀରାଙ୍କ ଓଢ଼ଣୀରେ କଣ ଲାଗିଛି?  >  ହଁ ସାର୍, ସେଇଟା ଗୋଟେ ନାଲି ସୂତା, ବ୍ୟାଗ୍ ପରି ନାଲି।
+hi-IN to pa-IN  red_thread  ok ok ok  2631 ms  ਛੋਟੂ, Meera ਦੀ ਚੁੰਨੀ 'ਤੇ ਕੀ ਲੱਗਿਆ ਹੈ?  >  ਸਰ, ਉਹਦੇ dupatta 'ਤੇ ਇੱਕ ਲਾਲ ਧਾਗਾ ਫਸਿਆ ਹੋਇਆ ਹੈ, ਬਿਲਕੁਲ ਉਸ red bag ਵਰਗਾ।
+hi-IN to od-IN  torn_ticket  ok ok ok  2437 ms  ଛୋଟୁ, ତୁମେ କଣ ଦେଖିଲ?  >  ମୁଁ ସେଠି ଏକ ଫାଟିଯାଇଥିବା first class ticket ପାଇଲି, ଆଉ ଅଧା ଟୁକୁ ମୀରାଙ୍କ pocket ରେ ଥିଲା।
+ta-IN to od-IN  wrong_time  ok ok ok  529 ms  ମୀରା, ଆପଣ କେଉଁ station-ରୁ ଚଢ଼ିଲେ?  >  ମୁଁ Andheri station-ରୁ ଚଢ଼ିଥିଲି। / ନା, ମୁଁ ତାଙ୍କୁ Dadar-ରେ chai ବିକ୍ରି କରିଥିଲି।
+
+33 spoken questions, each in a new language
+Language heard right:           33
+Answer in the same language:    33
+Answer gave the clue asked for: 32
+No answer:                      0
+Time to the answer: middle 619 ms, 9 of 10 under 2587 ms, slowest 2714 ms
