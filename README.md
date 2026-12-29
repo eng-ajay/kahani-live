@@ -51,7 +51,7 @@ A red bag vanishes on the last Mumbai local of the night. Inspector Rao is on th
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TB
     You([You speak]) --> Mic[Voice detector<br/>in the browser]
     Mic --> Saaras[Saaras v4<br/>words and language]
     Paper([You show a paper]) --> Doc[Document AI]
@@ -63,7 +63,7 @@ flowchart LR
     Rules --> Bulbul[Bulbul v4 Pro<br/>a voice and an emotion]
     Rules --> Sub[Mayura<br/>subtitles]
     Rules -->|case closed| Cowork[Cowork reporter<br/>front page]
-    Bulbul --> You
+    Bulbul --> Hear([You hear them answer])
 ```
 
 1. **Listen.** There is no button to hold. A small detector in the browser tells a voice from a fan or a click ([speech-detector.ts](src/app/play/speech-detector.ts)). Saaras returns the words and the language, and keeps mixed speech as it is.
