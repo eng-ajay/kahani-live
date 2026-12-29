@@ -108,11 +108,12 @@ The rules have their own tests, with no API key: `npm test` checks all 16 ways t
 
 An audio drama is a hard test for a voice model: short lines, fast turns, sudden feelings, 11 languages. We wrote down what broke, with the exact text and the audio: **[What we found while building on Sarvam](docs/sarvam-feedback.md)**.
 
-- **A scared line can turn into hiss.** The same line took 4.7 seconds once and 9.1 seconds another time, with about 4 seconds of "shhh". [Listen](docs/evidence/zarina-fear-4s-hiss.mp3). In 116 more tries, 11 had over a second of hiss.
-- **An emotion tag colours everything after it.** We keep the feeling to a short first sentence.
+- **The voice can get stuck on an "s".** One `<happy>` line came out at 11.8 seconds, with 5.9 seconds of "shhh". [Listen](docs/evidence/zarina-happy-6s-hiss.mp3). With the "s" sounds, 4 of 60 takes got stuck. Without them, 0 of 60.
+- **`seed` does nothing.** The API accepts it, but the same seed gave 1.5 and 2.3 seconds of audio.
+- **An unknown tag is read out loud**, in 6 of 6 takes: "Less than nervous, greater than".
 - **The Voice Agents browser SDK clicks.** We counted 23 clicks in one 20 second call, found the cause, and got it to 0.
 - **105B can pad its JSON with empty lines.** `frequency_penalty: 0.1` stops it. A higher value breaks Tamil spelling.
-- **It is fast.** The first sound from Bulbul came after 0.13 to 0.28 seconds.
+- **It is fast.** The first sound from Bulbul came after 0.22 seconds, the middle of 128 requests.
 
 ## Known limits
 
