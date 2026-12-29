@@ -36,7 +36,7 @@ import {
 import { CallPanel } from "./call-panel";
 import { callControlRoom, MicError } from "./control-room";
 import { Evidence, Notebook } from "./evidence";
-import { FrontPage } from "./front-page";
+import { FrontPage, type PaperState } from "./front-page";
 import { shrinkPhoto } from "./photo";
 import { Header } from "./header";
 import { Faces, Portrait, ScriptLine, spoken, type Entry } from "./script";
@@ -107,7 +107,7 @@ export function Player() {
   const [paperOpen, setPaperOpen] = useState(false);
   /** The newspaper can be read in any language, whatever they spoke. */
   const [paperLanguage, setPaperLanguage] = useState<Language>("hi-IN");
-  const [paperState, setPaperState] = useState<"" | "writing" | "failed">("");
+  const [paperState, setPaperState] = useState<PaperState>("");
   const editions = useRef(new Map<Language, Newspaper>());
   /** The player pressed "Name the thief" or "Show a paper", and picks one. */
   const [picking, setPicking] = useState<"thief" | "paper" | null>(null);
@@ -259,6 +259,13 @@ export function Player() {
     if (next === language) return;
     setLanguage(next);
     addEntry({ now: next });
+  }
+
+  /** From the menu. The characters stop first, so no old line comes after it. */
+  async function pickLanguage(next: Language) {
+    pauseStory();
+    await playing.current;
+    changeLanguage(next);
   }
 
   async function perform(
@@ -426,7 +433,10 @@ export function Player() {
       }),
       signal,
     });
-    if (!response.ok) throw new Error(`Newspaper: ${response.status}`);
+    if (!response.ok)
+      throw new Error(`Newspaper: ${response.status}`, {
+        cause: response.status,
+      });
     const paper: Newspaper = await response.json();
     editions.current.set(language, paper);
     return paper;
@@ -464,8 +474,10 @@ export function Player() {
       setNewspaper(paper);
       setPaperLanguage(next);
       setPaperState("");
-    } catch {
-      if (!signal.aborted) setPaperState("failed");
+    } catch (error) {
+      if (signal.aborted) return;
+      const isBusy = error instanceof Error && error.cause === 429;
+      setPaperState(isBusy ? "busy" : "failed");
     }
   }
 
@@ -758,7 +770,7 @@ export function Player() {
                   value={language}
                   disabled={!canUseTools || noting}
                   onChange={(event) =>
-                    changeLanguage(event.target.value as Language)
+                    pickLanguage(event.target.value as Language)
                   }
                   className="min-h-9 rounded-sm border border-line bg-sheet px-2 text-base text-ink max-sm:w-24 max-sm:px-1 enabled:hover:border-ink"
                 >

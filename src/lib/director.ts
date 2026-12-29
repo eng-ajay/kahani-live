@@ -41,6 +41,29 @@ const LANGUAGE: Record<Language, { name: string; cast: string }> = {
   "od-IN": { name: "Odia", cast: "ରାଓ, ମୀରା, ଛୋଟୁ" },
 };
 
+/** The scripts that the 11 languages are written in, apart from English. */
+const SCRIPTS = [
+  /\p{Script=Devanagari}/u,
+  /\p{Script=Tamil}/u,
+  /\p{Script=Telugu}/u,
+  /\p{Script=Bengali}/u,
+  /\p{Script=Gujarati}/u,
+  /\p{Script=Kannada}/u,
+  /\p{Script=Malayalam}/u,
+  /\p{Script=Gurmukhi}/u,
+  /\p{Script=Oriya}/u,
+];
+
+/**
+ * After a change of language, the model sometimes goes on in the script of the
+ * earlier lines. English words are fine in every language.
+ */
+function isWrittenIn(language: Language, texts: string[]): boolean {
+  const { cast } = LANGUAGE[language];
+  const others = SCRIPTS.filter((script) => !script.test(cast));
+  return texts.every((text) => !others.some((script) => script.test(text)));
+}
+
 const CLUE_RULES: Record<Clue, string> = {
   torn_ticket:
     "Earned when the player asks chotu what he saw, noticed or found, or asks anyone about a ticket. chotu says that he found half of a torn first class ticket where the bag was, and saw the other half in meera's pocket.",
@@ -210,13 +233,23 @@ const CONFESSION = [
 ];
 type Said = Pick<Line, "text" | "english">;
 
+/** Splits at full stops, but "Yes!" and "I'm sorry." stay with what follows. */
+function sentencesOf(text: string): string[] {
+  const sentences: string[] = [];
+  let start = "";
+  for (const piece of text.trim().split(/(?<=[.!?।…])\s+/)) {
+    start = `${start} ${piece}`.trim();
+    if (start.split(/\s+/).length < 3) continue;
+    sentences.push(start);
+    start = "";
+  }
+  return start ? [...sentences, start] : sentences;
+}
+
 /** The model likes to go on after it said enough, and to repeat itself. */
 function joinConfession(parts: string[]): string {
   const sentences = parts.flatMap((part, index) =>
-    part
-      .trim()
-      .split(/(?<=[.!?।])\s+/)
-      .slice(0, index === 1 ? 2 : 1),
+    sentencesOf(part).slice(0, index === 1 ? 2 : 1),
   );
   return [...new Set(sentences)].join(" ");
 }
@@ -238,6 +271,9 @@ const confessionSchema = {
   ),
 };
 
+/** A scene is longer than an answer, so the next model waits longer too. */
+const SCENE_MS = 4_500;
+
 /** Plays a fixed scene: the opening or an ending. */
 async function playScene(
   scene: string,
@@ -253,14 +289,24 @@ async function playScene(
     confession?: Record<string, Said>;
   }>(
     basePrompt(language),
-    `${transcript(history)}Write this scene now: ${scene}`,
+    `${transcript(history)}Write this scene now, with every line in ${LANGUAGE[language].name}: ${scene}`,
     {
       type: "object",
       additionalProperties: false,
       required: ["lines", ...Object.keys(extra)],
       properties: { lines: linesSchema(3), ...extra },
     },
-    signal,
+    {
+      signal,
+      nextAfter: SCENE_MS,
+      isGood: ({ lines, confession }) =>
+        isWrittenIn(
+          language,
+          [...lines, ...Object.values(confession ?? {})].map(
+            ({ text }) => text,
+          ),
+        ),
+    },
   );
   const lines = cleanLines(reply.lines);
   if (!reply.confession) return lines;
@@ -391,7 +437,7 @@ ${(paper.clue && PAPER_FACTS[paper.clue]) ?? ""}`
       next_lines: Line[];
     }>(
       system,
-      `${transcript(history)}The detective says now: ${said}`,
+      `${transcript(history)}The detective says now: ${said}\n\nEvery line answers in ${LANGUAGE[language].name}.`,
       {
         type: "object",
         additionalProperties: false,
@@ -424,7 +470,14 @@ ${(paper.clue && PAPER_FACTS[paper.clue]) ?? ""}`
           },
         },
       },
-      signal,
+      {
+        signal,
+        isGood: ({ first_line, next_lines }) =>
+          isWrittenIn(
+            language,
+            [first_line, ...next_lines].map(({ text }) => text),
+          ),
+      },
     );
 
   const tells = (lines: Line[], clue: Clue) =>

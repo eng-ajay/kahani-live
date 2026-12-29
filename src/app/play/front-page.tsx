@@ -76,6 +76,8 @@ function Photo({ ending }: { ending: Ending }) {
   );
 }
 
+export type PaperState = "" | "writing" | "failed" | "busy";
+
 /** Tomorrow's newspaper about this case, written by our Cowork reporter. */
 export function FrontPage({
   paper,
@@ -91,7 +93,7 @@ export function FrontPage({
   paper: Newspaper;
   language: Language;
   /** The reporter writes it in another language, or could not. */
-  state: "" | "writing" | "failed";
+  state: PaperState;
   onLanguage: (language: Language) => void;
   ending: Ending;
   /** What the rubber stamp says. */
@@ -187,7 +189,9 @@ export function FrontPage({
               ? "Writing it again…"
               : state === "failed"
                 ? "That did not work. Try again"
-                : "Read it in"}
+                : state === "busy"
+                  ? "Too many papers. Try again in a few minutes"
+                  : "Read it in"}
           </span>
           <select
             value={language}

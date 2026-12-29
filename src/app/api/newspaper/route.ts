@@ -28,7 +28,7 @@ export async function POST(request: Request) {
   if (!isCaseNotes(body))
     return Response.json({ error: "Not a finished game" }, { status: 400 });
 
-  if (isTooMany(request, "newspaper", 10, 10))
+  if (isTooMany(request, "newspaper", 40, 10))
     return Response.json({ error: "Too many papers" }, { status: 429 });
 
   try {

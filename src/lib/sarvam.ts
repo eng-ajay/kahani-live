@@ -316,7 +316,7 @@ const CHAT_MODELS = [
 ];
 
 /** A good answer takes under a second, so after this the next model starts too. */
-const NEXT_MODEL_MS = 1_500;
+const ANSWER_MS = 1_500;
 
 async function askModel<T>(
   model: string,
@@ -324,6 +324,7 @@ async function askModel<T>(
   user: string,
   schema: object,
   signal: AbortSignal,
+  isGood: (answer: T) => boolean,
 ): Promise<T> {
   try {
     const result = (await readJson(
@@ -349,7 +350,9 @@ async function askModel<T>(
         signal,
       ),
     )) as { choices?: { message?: { content?: string } }[] };
-    return JSON.parse(result.choices?.[0]?.message?.content ?? "") as T;
+    const answer = JSON.parse(result.choices?.[0]?.message?.content ?? "") as T;
+    if (!isGood(answer)) throw new Error("The answer did not pass the check");
+    return answer;
   } catch (error) {
     if (!signal.aborted) console.warn(`${model} failed:`, String(error));
     throw error;
@@ -358,27 +361,33 @@ async function askModel<T>(
 
 /**
  * Asks Sarvam 105B for JSON that matches `schema`. When it fails or is slow, the
- * next model starts as well, and the first good answer wins.
+ * next model starts as well, and the first answer that `isGood` wins.
  */
 export async function chatJson<T extends object>(
   system: string,
   user: string,
   schema: object,
-  signal?: AbortSignal,
+  {
+    signal,
+    nextAfter = ANSWER_MS,
+    isGood = () => true,
+  }: {
+    signal?: AbortSignal;
+    nextAfter?: number;
+    isGood?: (answer: T) => boolean;
+  } = {},
 ): Promise<T> {
   const done = new AbortController();
   const stop = AbortSignal.any([done.signal, ...(signal ? [signal] : [])]);
   const tries: Promise<T>[] = [];
   try {
     for (const model of CHAT_MODELS) {
-      const latest = askModel<T>(model, system, user, schema, stop);
+      const latest = askModel<T>(model, system, user, schema, stop, isGood);
       tries.push(latest);
       const answer = await Promise.race([
         Promise.any(tries).catch(() => null),
         latest.catch(() => null),
-        new Promise<null>((resolve) =>
-          setTimeout(resolve, NEXT_MODEL_MS, null),
-        ),
+        new Promise<null>((resolve) => setTimeout(resolve, nextAfter, null)),
       ]);
       if (answer) return answer;
       signal?.throwIfAborted();

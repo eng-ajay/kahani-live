@@ -6,13 +6,7 @@ import {
   playEnding,
   playOpening,
 } from "@/lib/director";
-import {
-  LANGUAGES,
-  SarvamError,
-  readPaper,
-  transcribe,
-  transcribeAny,
-} from "@/lib/sarvam";
+import { LANGUAGES, SarvamError, readPaper, transcribeAny } from "@/lib/sarvam";
 import {
   CHARACTERS,
   CLUES,
@@ -114,9 +108,7 @@ async function play(
   if (action.type === "accuse") return arrest(action.suspect);
 
   let heard = (action.text ?? "").trim();
-  if (audio && action.confirming)
-    heard = await transcribe(audio, language, signal);
-  else if (audio) {
+  if (audio) {
     ({ text: heard, language } = await transcribeAny(audio, current, signal));
     turn.language = language;
   }
